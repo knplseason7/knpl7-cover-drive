@@ -30,7 +30,12 @@ const SETTINGS = {
   // Sponsorship portal address (used in the approval e-mail / WhatsApp message)
   PORTAL_URL: 'https://knplseason7.github.io/knpl7-cover-drive/flick/',
   // "KNPL Admin ▸ Release requests pending too long" rejects requests older than this
-  PENDING_HOLD_HOURS: 48
+  PENDING_HOLD_HOURS: 48,
+
+  // Launch of THE FLICK category (India time). Submissions before this are refused,
+  // except with the Script property PREVIEW_KEY (committee test entries via ?preview=<key>).
+  LAUNCH_AT: '2026-12-01T08:00:00+05:30',
+  LAUNCH_LABEL: '1 December 2026, 8:00 AM'
 };
 
 /* Tariff — keep in sync with js/config.js */
@@ -134,7 +139,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.action === 'lookup') return json_(lookup_(p.receipt, p.mobile));
-    return json_(status_());
+    return json_(Object.assign(status_(), { launchAt: SETTINGS.LAUNCH_AT }));
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
   }
@@ -145,6 +150,11 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (body.action !== 'submit') throw new Error('Unknown action');
+    if (Date.now() < new Date(SETTINGS.LAUNCH_AT).getTime()) {
+      const key = PropertiesService.getScriptProperties().getProperty('PREVIEW_KEY');
+      if (!key || String(body.preview || '') !== key)
+        throw new Error('THE FLICK sponsorships open on ' + SETTINGS.LAUNCH_LABEL + ' (IST). Please come back then.');
+    }
     lock.waitLock(30000);
     return json_(submit_(body));
   } catch (err) {

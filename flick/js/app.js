@@ -2,6 +2,9 @@
 (function () {
   const C = window.KNPL_CONFIG;
   const DEMO = !C.API_URL;
+  const LAUNCH = C.LAUNCH_AT ? new Date(C.LAUNCH_AT).getTime() : 0;
+  const PREVIEW = new URLSearchParams(location.search).get("preview") || "";
+  const isLive = () => !LAUNCH || Date.now() >= LAUNCH || !!PREVIEW;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const inr = n => "₹" + Number(n).toLocaleString("en-IN");
@@ -110,7 +113,8 @@
     const no = it.code.replace(/^[A-Z]+/, "");
     const csrLogo = it.csr ? `<img class="csr" src="assets/${it.csr}.png" alt="${it.csr}">` : "";
     let pick;
-    if (full) pick = fullBadge(it);
+    if (!isLive()) pick = `<div class="pick"><span class="badge soon">Opens ${esc(C.LAUNCH_LABEL || "soon")}</span></div>`;
+    else if (full) pick = fullBadge(it);
     else if (it.perTeam) pick = `
       ${sel ? `<div class="chips">${state.jersey.map(t => `<span class="chip"><img src="${teamByName(t).logo}" alt="">${esc(t)}</span>`).join("")}</div>` : ""}
       <div class="pick"><span class="tick"><i>${sel ? "✓" : ""}</i>${sel ? sel + (sel === 1 ? " team" : " teams") + " · " + inr(sel * it.rate) : "Teams"}</span>
@@ -118,7 +122,7 @@
     else if (it.slots > 1) pick = `<div class="pick"><span class="tick"><i>${sel ? "✓" : ""}</i>${sel ? "Qty " + sel + " · " + inr(sel * it.rate) : "Quantity"}</span>
         <div class="qty" data-qty="${it.code}"><button type="button" data-d="-1" aria-label="Fewer" ${sel ? "" : "disabled"}>−</button><span>${sel}</span><button type="button" data-d="1" aria-label="More" ${sel >= left ? "disabled" : ""}>+</button></div></div>`;
     else pick = `<div class="pick"><span class="tick"><i>${sel ? "✓" : ""}</i>${sel ? "Selected" : "Select"}</span></div>`;
-    return `<div class="item ${it.flagship ? "flag" : ""} ${sel ? "selected" : ""} ${full ? "full" : ""}" data-code="${it.code}" ${full ? "" : 'tabindex="0" role="button"'} aria-pressed="${!!sel}">
+    return `<div class="item ${it.flagship ? "flag" : ""} ${sel ? "selected" : ""} ${full ? "full" : ""} ${isLive() ? "" : "locked"}" data-code="${it.code}" ${full || !isLive() ? "" : 'tabindex="0" role="button"'} aria-pressed="${!!sel}">
       <div class="item-top"><div><span class="item-no">${no}</span><h4>${esc(it.name)}</h4>${it.desc ? `<span class="item-desc">${esc(it.desc)}</span>` : ""}</div>${csrLogo}</div>
       <div class="rate">${inr(it.rate)}${it.slots > 1 ? '<small style="font-size:12px;color:var(--muted);font-family:var(--sans);font-weight:500"> / slot</small>' : ""}</div>
       ${it.slots > 1 ? `<div class="meter"><i style="width:${(it.taken / it.slots) * 100}%"></i></div>
@@ -149,6 +153,7 @@
 
   function toggle(code) {
     const it = state.items.find(i => i.code === code);
+    if (!isLive()) { toast("THE FLICK opens on " + (C.LAUNCH_LABEL || "launch day") + " IST."); return; }
     if (!it || it.taken >= it.slots) return;
     if (it.perTeam) { openJersey(); return; }
     if (state.cart[code]) delete state.cart[code]; else state.cart[code] = 1;
@@ -344,6 +349,7 @@
     const lines = cartLines();
     const payload = {
       action: "submit",
+      preview: PREVIEW,
       data: Object.assign({}, state.details, pay, { items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : { code: l.code, qty: l.qty }) }),
       files: { logo: state.files.logo, leaflet: state.files.leaflet, proof: state.files.proof }
     };
@@ -455,6 +461,7 @@
       const q = e.target.closest(".qty button");
       if (q) {
         e.stopPropagation();
+        if (!isLive()) return;
         const code = q.parentElement.dataset.qty, it = state.items.find(i => i.code === code);
         const n = (state.cart[code] || 0) + +q.dataset.d;
         if (n <= 0) delete state.cart[code]; else state.cart[code] = Math.min(n, it.slots - it.taken);
@@ -548,7 +555,7 @@
   // ?pick=CD02 (from the status page) pre-selects that sponsorship once, if still available
   let pickDone = false;
   function applyPick() {
-    if (pickDone) return; pickDone = true;
+    if (pickDone || !isLive()) return; pickDone = true;
     const code = new URLSearchParams(location.search).get("pick");
     const it = code && state.items.find(i => i.code === code.toUpperCase());
     if (!it || it.taken >= it.slots) return;
@@ -559,6 +566,22 @@
 
   /* ---------------------------- start ---------------------------- */
   $("#demoBanner").hidden = !DEMO;
+  function launchTick() {
+    const box = $("#launchBanner"); if (!box) return;
+    if (!LAUNCH) { box.hidden = true; return; }
+    const ms = LAUNCH - Date.now();
+    if (ms <= 0) {
+      if (!box.dataset.opened) { box.dataset.opened = "1"; render(); loadStatus(); }
+      box.hidden = true; return;
+    }
+    box.hidden = false;
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, sec = Math.floor(ms / 1e3) % 60;
+    const two = n => String(n).padStart(2, "0");
+    $("#lbWhen").textContent = C.LAUNCH_LABEL || "";
+    $("#lbCount").innerHTML = [[d, "Days"], [two(h), "Hours"], [two(m), "Minutes"], [two(sec), "Seconds"]].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+    $("#lbPreview").hidden = !PREVIEW;
+  }
+  launchTick(); setInterval(launchTick, 1000);
   initTeams();
   bind();
   render();

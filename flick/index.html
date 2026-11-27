@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 
@@ -38,6 +38,15 @@
   </div>
 </header>
 
+<section id="launchBanner" class="launch-banner" hidden aria-live="polite">
+  <div class="lb-inner">
+    <p class="kicker">Grand opening</p>
+    <h2>THE FLICK opens on <span id="lbWhen"></span> <small>IST</small></h2>
+    <div class="lb-count" id="lbCount"></div>
+    <p class="lb-note">Browse the sponsorships now – selection and payment open at the launch moment. Slots are first come, first served.</p>
+    <p class="lb-note lb-pre" id="lbPreview" hidden>Committee preview mode – test entries are allowed before the launch.</p>
+  </div>
+</section>
 <div id="promoBanner" class="promo-banner" hidden></div>
 <div id="demoBanner" class="demo-banner" hidden>
   Demo mode — the Google Sheet is not connected yet. Entries are saved only in this browser.
@@ -305,9 +314,9 @@
 
 <script src="js/vendor/pdf-lib.min.js" defer></script>
 <script src="js/vendor/qr.js"></script>
-<script src="js/config.js?v=2"></script>
-<script src="js/poster.js?v=2"></script>
-<script src="js/receipt.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/config.js?v=3"></script>
+<script src="js/poster.js?v=3"></script>
+<script src="js/receipt.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 </body>
 </html>

@@ -9,6 +9,12 @@ window.KNPL_CONFIG = {
         demo entries are stored only in your own browser. */
   API_URL: "https://script.google.com/macros/s/AKfycby1VzRbBVcU8t_I7YYQqL1E8Hskmt9ZgBZDSpMDOAwudSc0bIzQBlsmZ592Xzc_iSkgyQ/exec",
 
+  /* Launch: selections and submissions open at this moment (India time).
+     Before it, the page shows the catalogue with a countdown. Committee members can
+     test early with ?preview=<PREVIEW_KEY> (the key is a Script property of the backend). */
+  LAUNCH_AT: "2026-12-01T08:00:00+05:30",
+  LAUNCH_LABEL: "Tuesday, 1 December 2026 · 8:00 AM",
+
   /* 2. Event details (printed on receipts and posters) */
   EVENT: {
     league: "Kerala Namboodiris Premier League",

@@ -303,3 +303,22 @@ body{background-color:#021612;
 .item-no{display:inline-block;padding:1px 8px;border-radius:999px;background:rgba(232,135,90,.14)}
 .steps li.active span{box-shadow:0 0 0 4px rgba(232,135,90,.18)}
 .btn.gold{background:linear-gradient(135deg,#f6b48d,#e8875a 60%,#c96b3f)}
+
+/* ---------- launch countdown (THE FLICK opens 1 Dec 2026, 8:00 AM IST) ---------- */
+.launch-banner{max-width:1080px;margin:22px auto 0;padding:0 16px}
+.lb-inner{position:relative;overflow:hidden;text-align:center;border:1px solid var(--line);border-radius:22px 6px 22px 6px;padding:26px 18px 22px;
+  background:repeating-linear-gradient(135deg,rgba(232,135,90,.05) 0 2px,transparent 2px 14px),linear-gradient(160deg,#0b3a2f,#04221c 70%);
+  box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.lb-inner::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold-2),var(--gold),transparent)}
+.lb-inner .kicker{margin:0;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.lb-inner h2{font-family:var(--serif);font-style:italic;font-weight:700;margin:8px 0 16px;font-size:clamp(20px,4.6vw,30px);line-height:1.25}
+.lb-inner h2 span{color:var(--gold-2)}.lb-inner h2 small{font-size:.55em;color:var(--muted);font-style:normal;letter-spacing:.12em}
+.lb-count{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.lb-count div{min-width:74px;padding:10px 8px;border-radius:12px;background:rgba(2,22,18,.65);border:1px solid var(--line)}
+.lb-count b{display:block;font-family:var(--serif);font-size:clamp(24px,6vw,36px);color:var(--gold);line-height:1.1;font-variant-numeric:tabular-nums}
+.lb-count span{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.lb-note{margin:14px auto 0;max-width:560px;font-size:13px;color:var(--muted)}
+.lb-pre{color:var(--warn);margin-top:6px}
+.badge.soon{background:rgba(246,180,141,.1);color:var(--gold-2);border:1px dashed rgba(246,180,141,.45);text-transform:none;letter-spacing:.02em}
+.item.locked{cursor:default}
+.item.locked:hover{transform:none}
