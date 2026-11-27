@@ -35,19 +35,21 @@ const SETTINGS = {
 
 /* Tariff — keep in sync with js/config.js */
 const ITEMS = [
-  /* SAMPLE LIST — replace with the final Flick tariff (keep in sync with js/config.js) */
-  { code: 'FL01', name: 'KNPL-7 Mega Auction Title Partner', slots: 1, rate: 25000 },
-  { code: 'FL02', name: 'KNPL-7 Opening Ceremony Sponsor', slots: 1, rate: 20000 },
-  { code: 'FL03', name: 'KNPL-7 Live Stream Partner', slots: 1, rate: 15000 },
-  { code: 'FL04', name: 'KNPL-7 Team Dugout Branding Sponsor', slots: 16, rate: 5000, perTeam: true },
-  { code: 'FL05', name: 'KNPL-7 Breakfast Sponsor', slots: 8, rate: 3000 },
-  { code: 'FL06', name: 'KNPL-7 Refreshment & Water Partner', slots: 4, rate: 3000 },
-  { code: 'FL07', name: 'KNPL-7 Match Ball Sponsor', slots: 1, rate: 5000 },
-  { code: 'FL08', name: 'KNPL-7 Player of the Match Sponsor', slots: 47, rate: 1000 },
-  { code: 'FL09', name: 'KNPL-7 Maximum Sixes Award Sponsor', slots: 1, rate: 3000 },
-  { code: 'FL10', name: 'KNPL-7 Best Catch Award Sponsor', slots: 1, rate: 3000 },
-  { code: 'FL11', name: 'KNPL-7 Toss Coin Sponsor', slots: 1, rate: 2500 },
-  { code: 'FL12', name: 'KNPL-7 Photo Booth Sponsor', slots: 1, rate: 3000 }
+  /* Keep in sync with js/config.js */
+  { code: 'FL01', name: 'KNPL-7 Match Sponsor - Grand Final', slots: 1, rate: 3000 },
+  { code: 'FL02', name: 'KNPL-7 Breakfast Sponsor', slots: 20, rate: 2500 },
+  { code: 'FL03', name: 'KNPL-7 Match Telecast Sponsor', slots: 47, rate: 2000 },
+  { code: 'FL04', name: 'KNPL-7 Match Sponsor - Semi-Final-1', slots: 1, rate: 2000 },
+  { code: 'FL05', name: 'KNPL-7 Match Sponsor - Semi-Final-2', slots: 1, rate: 2000 },
+  { code: 'FL06', name: 'KNPL-7 Unsung Hero', slots: 1, rate: 2000 },
+  { code: 'FL07', name: 'KNPL-7 Fastest Fifty of the League Sponsor', slots: 1, rate: 1500 },
+  { code: 'FL08', name: 'KNPL-7 Best Economy Bowler Award Sponsor', slots: 1, rate: 1500 },
+  { code: 'FL09', name: 'KNPL-7 Four Square Award Sponsor', slots: 1, rate: 1500 },
+  { code: 'FL10', name: 'KNPL-7 Smashing Sixer Award Sponsor', slots: 1, rate: 1500 },
+  { code: 'FL11', name: 'KNPL-7 Kayika Sreshta', slots: 1, rate: 1000 },
+  { code: 'FL12', name: 'KNPL-7 Match Sponsor - Quarter Final', slots: 4, rate: 1000 },
+  { code: 'FL13', name: 'KNPL-7 Match Telecast Co-Sponsor', slots: 47, rate: 1000 },
+  { code: 'FL14', name: 'KNPL-7 Match Officials Sponsor', slots: 40, rate: 1000 }
 ];
 
 const TEAMS = [

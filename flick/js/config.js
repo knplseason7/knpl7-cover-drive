@@ -42,19 +42,20 @@ window.KNPL_CONFIG = {
   /* 4. Sponsorship tariff — must match ITEMS in apps-script/Code.gs.
         (When the backend is connected, the server's list is used.) */
   ITEMS: [
-    /* SAMPLE LIST — replace with the final Flick tariff */
-    { code: "FL01", name: "KNPL-7 Mega Auction Title Partner", slots: 1,  rate: 25000, flagship: true },
-    { code: "FL02", name: "KNPL-7 Opening Ceremony Sponsor", slots: 1,  rate: 20000, flagship: true },
-    { code: "FL03", name: "KNPL-7 Live Stream Partner", slots: 1,  rate: 15000, flagship: true },
-    { code: "FL04", name: "KNPL-7 Team Dugout Branding Sponsor", slots: 16,  rate: 5000, perTeam: true, note: "One slot per team" },
-    { code: "FL05", name: "KNPL-7 Breakfast Sponsor", slots: 8,  rate: 3000 },
-    { code: "FL06", name: "KNPL-7 Refreshment & Water Partner", slots: 4,  rate: 3000 },
-    { code: "FL07", name: "KNPL-7 Match Ball Sponsor", slots: 1,  rate: 5000 },
-    { code: "FL08", name: "KNPL-7 Player of the Match Sponsor", slots: 47,  rate: 1000 },
-    { code: "FL09", name: "KNPL-7 Maximum Sixes Award Sponsor", slots: 1,  rate: 3000 },
-    { code: "FL10", name: "KNPL-7 Best Catch Award Sponsor", slots: 1,  rate: 3000 },
-    { code: "FL11", name: "KNPL-7 Toss Coin Sponsor", slots: 1,  rate: 2500 },
-    { code: "FL12", name: "KNPL-7 Photo Booth Sponsor", slots: 1,  rate: 3000 }
+    { code: "FL01", name: "KNPL-7 Match Sponsor - Grand Final", slots: 1, rate: 3000, flagship: true },
+    { code: "FL02", name: "KNPL-7 Breakfast Sponsor", slots: 20, rate: 2500 },
+    { code: "FL03", name: "KNPL-7 Match Telecast Sponsor", slots: 47, rate: 2000, desc: "One slot per match" },
+    { code: "FL04", name: "KNPL-7 Match Sponsor - Semi-Final-1", slots: 1, rate: 2000, flagship: true },
+    { code: "FL05", name: "KNPL-7 Match Sponsor - Semi-Final-2", slots: 1, rate: 2000, flagship: true },
+    { code: "FL06", name: "KNPL-7 Unsung Hero", slots: 1, rate: 2000 },
+    { code: "FL07", name: "KNPL-7 Fastest Fifty of the League Sponsor", slots: 1, rate: 1500 },
+    { code: "FL08", name: "KNPL-7 Best Economy Bowler Award Sponsor", slots: 1, rate: 1500 },
+    { code: "FL09", name: "KNPL-7 Four Square Award Sponsor", slots: 1, rate: 1500 },
+    { code: "FL10", name: "KNPL-7 Smashing Sixer Award Sponsor", slots: 1, rate: 1500 },
+    { code: "FL11", name: "KNPL-7 Kayika Sreshta", slots: 1, rate: 1000 },
+    { code: "FL12", name: "KNPL-7 Match Sponsor - Quarter Final", slots: 4, rate: 1000, flagship: true, desc: "4 matches" },
+    { code: "FL13", name: "KNPL-7 Match Telecast Co-Sponsor", slots: 47, rate: 1000, desc: "One slot per match" },
+    { code: "FL14", name: "KNPL-7 Match Officials Sponsor", slots: 40, rate: 1000, desc: "League matches" }
   ],
 
   /* 5. Promoter teams (franchises) — logo files are in assets/teams/ */
