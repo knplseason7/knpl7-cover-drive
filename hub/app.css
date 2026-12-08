@@ -175,3 +175,4 @@ button,input,select{font:inherit;color:inherit}
 @media (max-width:760px){.hide-sm{display:none}.two.keep{grid-template-columns:1fr 1fr}.pay .form{gap:8px}.paybox .sumline{font-size:12px}
   .pay .file{padding:8px;font-size:12px}.pay .f select{padding:10px}}
 .it .ds{flex:1}
+@media (min-width:1001px){.cat{padding:22px 18px 18px;gap:8px;min-height:min(320px,52vh)}.cat .n{font-size:21px}.cat .w{font-size:14px}.cat .p{font-size:18px}.cat .go{padding:8px 16px;font-size:14px}}
