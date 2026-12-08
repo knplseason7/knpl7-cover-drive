@@ -1,3 +1,22 @@
+# KNPL-7 Sponsorship Portals
+
+Live: **https://knplseason7.github.io/knpl7-cover-drive/** (common page for all categories)
+
+| Category | Portal folder | Backend |
+|---|---|---|
+| Cover Drive | `cover-drive/` | `apps-script/Code.gs` (own sheet) |
+| Flick | `flick/` | `flick/apps-script/Code.gs` (own sheet) |
+| Straight Drive | `straight-drive/` | `multi-backend/Code.gs` (tab "Straight Drive") |
+| The KNPL Poster Boy | `poster-boy/` | `multi-backend/Code.gs` (tab "Poster Boy") |
+| Annadanam Mithra | `annadanam-mithra/` | `multi-backend/Code.gs` (tab "Annadanam Mithra") |
+
+- Team pages: `?team=1` … `?team=16` on the common page (team pre-filled on every category, team progress, brochures).
+- Old links still work: `/?receipt=KNPL7-XX-0001` and `/?pick=…` are forwarded to the right category; `/status.html` goes to the Cover Drive status page.
+- Brochures for download: `brochures/`.
+- Straight Drive, Poster Boy and Annadanam Mithra portals are generated: edit `tools/make_portals.py`, then run `python3 tools/make_portals.py`.
+
+---
+
 # KNPL-7 "Cover Drive" Sponsorship Portal
 
 A sponsorship collection website for **KNPL Season 7** (11–14 February 2027, FISAT & Boundary Cricket Grounds, Angamaly).

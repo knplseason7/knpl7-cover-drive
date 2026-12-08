@@ -322,3 +322,8 @@ body{background-color:#021612;
 .badge.soon{background:rgba(246,180,141,.1);color:var(--gold-2);border:1px dashed rgba(246,180,141,.45);text-transform:none;letter-spacing:.02em}
 .item.locked{cursor:default}
 .item.locked:hover{transform:none}
+
+.topnav{display:flex;align-items:center;gap:10px;justify-content:space-between;max-width:1080px;margin:0 auto;padding:10px 16px;font-size:13px}
+.topnav a{color:var(--text);text-decoration:none;opacity:.85}.topnav a:hover{opacity:1;color:var(--gold)}
+.topnav .tn-docs{display:flex;gap:8px;flex-wrap:wrap}
+.topnav .tn-docs a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--gold)}
