@@ -2,98 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KNPL-7 Sponsorship · All categories</title>
-  <meta name="description" content="Sponsor KNPL Season 7: Cover Drive, Flick, Straight Drive, The KNPL Poster Boy and Annadanam Mithra. 11–14 February 2027, Angamaly.">
-  <meta property="og:title" content="KNPL Season 7 · Sponsorship">
-  <meta property="og:description" content="Five ways to partner with KNPL-7. Pick a category, choose your franchise, pay and download your receipt.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KNPL-7 · Be part of Season 7</title>
+  <meta name="description" content="Support KNPL Season 7 (11–14 February 2027, Angamaly). Five simple ways to be part of it, from ₹32. Thuppan and Shankaran will guide you.">
+  <meta property="og:title" content="KNPL Season 7 · Be part of it">
+  <meta property="og:description" content="Five simple ways to support KNPL-7, from a packet of milk to the Champions Trophy. Thuppan and Shankaran will guide you in two minutes.">
   <meta property="og:image" content="assets/knpl-logo.png">
   <meta name="theme-color" content="#0a1630">
   <link rel="icon" href="assets/knpl-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="hub/hub.css?v=1">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="hub/app.css?v=1">
 </head>
 <body>
-
-<header class="hero">
-  <div class="hero-in">
-    <div class="logo"><img src="assets/knpl-logo.png" alt="KNPL logo"></div>
-    <p class="eyebrow">Kerala Namboodiris Premier League</p>
-    <h1>Season 7 Sponsorship</h1>
-    <p class="dates">11 · 12 · 13 · 14 February 2027 · FISAT &amp; Boundary Cricket Grounds, Angamaly</p>
-    <p class="lead">Five ways to partner. One league. Every item is sold in one category only, at one price.</p>
-    <div class="teampick">
-      <label for="teamSel">Sponsoring through a franchise?</label>
-      <div class="tp-row"><img id="tpLogo" src="assets/knpl-logo.png" alt=""><select id="teamSel"><option value="">Choose your team (optional)</option></select></div>
-    </div>
-  </div>
-</header>
-
-<section id="teamBox" class="wrap team-box" hidden>
-  <div class="tb-head">
-    <img id="tbLogo" alt="">
-    <div><p class="eyebrow gold">Team sponsorship page</p><h2 id="tbName"></h2><p class="muted" id="tbOwner"></p></div>
-    <button class="btn ghost small" id="tbClear">Show all teams</button>
-  </div>
-  <div class="tb-goal">
-    <div class="tb-figs"><div><b id="tbConf">–</b><span>Confirmed</span></div><div><b id="tbPend">–</b><span>Under approval</span></div><div><b id="tbTarget">₹50,000</b><span>Team target</span></div></div>
-    <div class="meter big"><i id="tbBarC"></i><i id="tbBarP" class="p"></i></div>
-    <p class="muted small" id="tbNote">Every sponsorship in any of the five categories that names this team counts towards its KNPL-7 goal.</p>
-    <div class="tb-cats" id="tbCats"></div>
-  </div>
-  <div class="tb-share">
-    <span>Share this team’s link with sponsors:</span>
-    <code id="tbLink"></code>
-    <button class="btn gold small" id="tbCopy">Copy link</button>
-    <a class="btn outline small" id="tbWa" target="_blank" rel="noopener">Share on WhatsApp</a>
-  </div>
-</section>
-
-<main class="wrap">
-  <section>
-    <div class="sec-head"><p class="eyebrow gold">Step 1 · Choose a category</p><h2>Sponsorship categories</h2>
-      <p class="muted" id="liveLine">Loading live status…</p></div>
-    <div class="cats" id="cats"></div>
-  </section>
-
-  <section class="how">
-    <div class="sec-head"><p class="eyebrow gold">Simple and safe</p><h2>How to sponsor</h2></div>
-    <ol class="steps">
-      <li><b>1</b><div><strong>Choose</strong><span>Open a category and tap the item(s) you want. Taken slots show the sponsor and team.</span></div></li>
-      <li><b>2</b><div><strong>Your details</strong><span>Pick the franchise that invited you (already filled in on a team link) and enter your name.</span></div></li>
-      <li><b>3</b><div><strong>Pay</strong><span>Pay the exact amount to the official ONE account by UPI or bank transfer, and enter the UTR.</span></div></li>
-      <li><b>4</b><div><strong>Download</strong><span>Once the KNPL Core Group verifies the payment, download your receipt and sponsor poster.</span></div></li>
+<div class="app" id="app">
+  <header class="top">
+    <button class="icon-btn" id="backBtn" aria-label="Back" hidden>‹</button>
+    <div class="brand"><img src="assets/knpl-logo.png" alt=""><div><b>KNPL Season 7</b><span>11–14 Feb 2027 · Angamaly</span></div></div>
+    <ol class="dots" id="dots" aria-label="Progress">
+      <li data-s="choose"><i>1</i><span>Choose</span></li>
+      <li data-s="details"><i>2</i><span>Your name</span></li>
+      <li data-s="pay"><i>3</i><span>Pay</span></li>
+      <li data-s="thanks"><i>♥</i><span>Thank you</span></li>
     </ol>
-    <div class="lookup">
-      <span>Already sponsored? Check approval or download your receipt:</span>
-      <form id="lkForm"><input id="lkNo" placeholder="Request no. e.g. KNPL7-SD-0001" autocapitalize="characters" required><button class="btn gold small">Go</button></form>
-      <small class="err" id="lkErr"></small>
-    </div>
-  </section>
+    <button class="icon-btn txt" id="docsBtn" aria-label="Brochures">📄<span> Brochures</span></button>
+  </header>
 
-  <section>
-    <div class="sec-head"><p class="eyebrow gold">Download</p><h2>Brochures</h2>
-      <p class="muted">Detailed brochure and one-page summary for each category, plus the short guide with every item and price.</p></div>
-    <div class="docs" id="docs"></div>
-  </section>
+  <main class="stage" id="stage"></main>
 
-  <section id="teamsSec">
-    <div class="sec-head"><p class="eyebrow gold">Franchise links</p><h2>Team-wise sponsorship pages</h2>
-      <p class="muted">Each franchise has its own page: its link fills in the team on every category, shows the team’s progress and has all brochures.</p></div>
-    <div class="teams" id="teams"></div>
-  </section>
-</main>
+  <footer class="guide" id="guide">
+    <div class="buddy"><img id="buddyImg" src="hub/m/thuppan-head.png" alt=""><b id="buddyName">Thuppan</b></div>
+    <p class="bubble" id="bubble"></p>
+    <div class="cta" id="cta"></div>
+  </footer>
+  <img class="buddy-full" id="buddyFull" src="hub/m/thuppan.png" alt="">
+</div>
 
-<footer class="foot">
-  <img src="assets/one-logo.png" alt="ONE logo">
-  <div><b>Kerala Namboodiris Premier League</b><span>Organised by ONE (Organization For Namboodiris Evolution) · Reg. No. 238/IV/24</span>
-    <span>Sponsorship enquiries: Krishnadas M N · <a href="tel:+919986218725">99862 18725</a> · or your franchise’s Team Coordinator</span></div>
-  <p class="tag">Making the impossible a reality.</p>
-</footer>
-<div class="toast" id="toast"></div>
+<div class="sheet" id="sheet" hidden><div class="sheet-card" id="sheetCard"></div></div>
+<div class="toast" id="toast" role="status"></div>
 
-<script src="hub/hub.js?v=1"></script>
+<script src="hub/qr.js"></script>
+<script src="hub/items.js?v=1"></script>
+<script src="hub/app.js?v=1"></script>
 </body>
 </html>
