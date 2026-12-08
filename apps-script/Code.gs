@@ -44,7 +44,7 @@ const ITEMS = [
   { code: 'CD07', name: 'KNPL Team Jersey Sponsor',           slots: 16, rate: 7500, perTeam: true },
   { code: 'CD08', name: 'KNPL-7 Lunch Sponsor',               slots: 20, rate: 5000 },
   { code: 'CD09', name: 'KNPL-7 Fair Play Award Sponsor',     slots: 1,  rate: 5000 },
-  { code: 'CD10', name: 'KNPL-7 Star of the League Sponsor',  slots: 1,  rate: 5000 },
+  { code: 'CD10', name: 'KNPL-7 Player of the Tournament Sponsor',  slots: 1,  rate: 5000 },
   { code: 'CD11', name: 'KNPL-7 Emerging Player Sponsor',     slots: 1,  rate: 4000 },
   { code: 'CD12', name: 'KNPL-7 Best Batter Sponsor',         slots: 1,  rate: 4000 },
   { code: 'CD13', name: 'KNPL-7 Best Bowler Sponsor',         slots: 1,  rate: 4000 },
