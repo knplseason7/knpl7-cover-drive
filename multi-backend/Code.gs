@@ -772,3 +772,11 @@ function inviteDelete_(b) {
   for (let i = vals.length - 1; i >= 0; i--) if (String(vals[i][0]) === String(b.id) && Number(vals[i][IC['Team No']]) === t.no && !vals[i][IC['Receipt No']]) sh.deleteRow(i + 2);
   return { ok: true };
 }
+
+/* Run once from the editor after updating: grants the "connect to an external service" permission and creates the Invites tab. */
+function authorize() {
+  invSheet_();
+  UrlFetchApp.fetch(TEAMDESK_API, { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify({ fn: 'teamDeskStatus', args: [] }), muteHttpExceptions: true });
+  CacheService.getScriptCache().put('auth_ok', '1', 60);
+  Logger.log('Permissions OK. Invites tab ready.');
+}
