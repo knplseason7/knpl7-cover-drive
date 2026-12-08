@@ -107,6 +107,7 @@ window.KNPL_CONFIG = {{
   API_URL: "{API}",
   CAT: "{k}",
   ALLOW_DIRECT: {json.dumps(bool(c.get('direct')))},
+  UNIT: {json.dumps("unit" if c.get("direct") else "slot")},
   DIRECT_TEAM: "Direct - KNPL Sponsorship Desk",
   GROUP_TOP: {json.dumps(c['top'], ensure_ascii=False)},
   GROUP_REST: {json.dumps(c['rest'], ensure_ascii=False)},
@@ -185,11 +186,12 @@ def patch_app(s, k, c):
     rep('''    C.TEAMS.forEach(t => sel.insertAdjacentHTML("beforeend", `<option value="${esc(t.name)}">${esc(t.name)} — ${esc(t.owner)}</option>`));''',
         '''    C.TEAMS.forEach(t => sel.insertAdjacentHTML("beforeend", `<option value="${esc(t.name)}">${esc(t.name)} — ${esc(t.owner)}</option>`));
     if (C.ALLOW_DIRECT) sel.insertAdjacentHTML("beforeend", `<option value="${esc(C.DIRECT_TEAM)}">No franchise — directly to the KNPL Sponsorship Desk</option>`);''')
-    # receipt link + share go to this portal
+    rep('> / slot</small>', '> / ${C.UNIT || "slot"}</small>')
     return s
 
 
 def patch_index(s, k, c):
+    s = re.sub(r'<nav class="topnav">.*?</nav>\n', '', s)
     def rep(a, b):
         nonlocal s
         assert a in s, (k, a[:70]); s = s.replace(a, b)
@@ -199,14 +201,14 @@ def patch_index(s, k, c):
     rep('<strong>The “Flick” Category</strong>', f'<strong>{c["title"]}</strong>')
     rep('<span class="sub">Strategic &amp; High-Volume Engagement Opportunities · Finds the gap. Finds the audience.</span>', f'<span class="sub">{c["sub"].replace("&", "&amp;")}</span>')
     rep('<h2>THE FLICK opens on', '<h2>Opens on')
-    rep('<h3 class="group-title">Sponsor the knockout moments</h3>', f'<h3 class="group-title">{c["top"].replace("&", "&amp;")}</h3>')
-    rep('<h3 class="group-title">Telecast, match-day &amp; award sponsorships</h3>', f'<h3 class="group-title">{c["rest"].replace("&", "&amp;")}</h3>')
+    rep('<h3 class="group-title">Own a match · every stage</h3>', f'<h3 class="group-title">{c["top"].replace("&", "&amp;")}</h3>')
+    rep('<h3 class="group-title">Breakfast &amp; special season awards</h3>', f'<h3 class="group-title">{c["rest"].replace("&", "&amp;")}</h3>')
     rep('placeholder="KNPL7-FL-0001"', f'placeholder="KNPL7-{k}-0001"')
     rep('<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">',
         '<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@500;600&display=swap" rel="stylesheet">')
     rep('<body>\n', '<body>\n' + NAV.format(b=c['brochure']))
     rep('Questions? Contact your Team Coordinator / KNPL Core Group.', 'Questions? Krishnadas M N · 99862 18725, or your Team Coordinator.')
-    s = s.replace('?v=3', '?v=4')
+    s = s.replace('?v=3', '?v=5').replace('?v=4', '?v=5')
     if k == 'AM':
         rep('<p class="muted">These details appear on your receipt, poster and KNPL social media.</p>',
             '<p class="muted">These details appear on your receipt and on the Annadanam Mithra Wall.</p>')
@@ -219,6 +221,7 @@ def patch_index(s, k, c):
 
 
 def patch_status(s, k, c):
+    s = re.sub(r'<nav class="topnav">.*?</nav>\n', '', s)
     def rep(a, b):
         nonlocal s
         assert a in s, (k, a[:70]); s = s.replace(a, b)

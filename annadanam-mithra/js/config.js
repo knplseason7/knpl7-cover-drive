@@ -7,6 +7,7 @@ window.KNPL_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbzIXS5l4ne_7SlZZnJcRdCENAayBASFSYH6sMzr0hBCto30iGjs1qUxXb6ykdfC1Ds/exec",
   CAT: "AM",
   ALLOW_DIRECT: true,
+  UNIT: "unit",
   DIRECT_TEAM: "Direct - KNPL Sponsorship Desk",
   GROUP_TOP: "For breakfast & tea",
   GROUP_REST: "For lunch & every meal",

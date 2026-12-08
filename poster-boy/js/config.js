@@ -7,6 +7,7 @@ window.KNPL_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbzIXS5l4ne_7SlZZnJcRdCENAayBASFSYH6sMzr0hBCto30iGjs1qUxXb6ykdfC1Ds/exec",
   CAT: "PB",
   ALLOW_DIRECT: false,
+  UNIT: "slot",
   DIRECT_TEAM: "Direct - KNPL Sponsorship Desk",
   GROUP_TOP: "Mega Auction · 12 December 2026",
   GROUP_REST: "Tournament platforms & live telecast · 11–14 Feb 2027",

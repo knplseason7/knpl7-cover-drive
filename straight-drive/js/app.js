@@ -125,7 +125,7 @@
     else pick = `<div class="pick"><span class="tick"><i>${sel ? "✓" : ""}</i>${sel ? "Selected" : "Select"}</span></div>`;
     return `<div class="item ${it.flagship ? "flag" : ""} ${sel ? "selected" : ""} ${full ? "full" : ""} ${it.closed ? "closed" : ""} ${isLive() ? "" : "locked"}" data-code="${it.code}" ${full || !isLive() ? "" : 'tabindex="0" role="button"'} aria-pressed="${!!sel}">
       <div class="item-top"><div><span class="item-no">${no}</span>${it.ml ? `<span class="item-ml">${esc(it.ml)}</span>` : ""}<h4>${esc(it.name)}</h4>${it.desc ? `<span class="item-desc">${esc(it.desc)}</span>` : ""}</div>${csrLogo}</div>
-      <div class="rate">${inr(it.rate)}${it.slots > 1 ? '<small style="font-size:12px;color:var(--muted);font-family:var(--sans);font-weight:500"> / slot</small>' : ""}</div>
+      <div class="rate">${inr(it.rate)}${it.slots > 1 ? '<small style="font-size:12px;color:var(--muted);font-family:var(--sans);font-weight:500"> / ${C.UNIT || "slot"}</small>' : ""}</div>
       ${it.slots > 1 ? `<div class="meter"><i style="width:${(it.taken / it.slots) * 100}%"></i></div>
         <div class="slot-line"><span>${it.taken} of ${it.slots} taken</span><span>${left} left</span></div>`
         : `<div class="slot-line"><span>1 slot</span>${full ? "" : '<span class="badge open">Available</span>'}</div>`}
