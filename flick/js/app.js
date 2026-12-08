@@ -588,5 +588,6 @@
   loadStatus();
   // link from the approval e-mail / WhatsApp: ?receipt=KNPL7-FL-0001
   const rq = new URLSearchParams(location.search).get("receipt");
-  if (rq) setTimeout(() => openLookup(rq.toUpperCase()), 400);
+  const rm = new URLSearchParams(location.search).get("m");
+  if (rq) setTimeout(() => { openLookup(rq.toUpperCase(), rm || ""); if (rm) { const f = $("#lookupForm"); if (f.requestSubmit) f.requestSubmit($("#lookupBtn")); } }, 400);
 })();

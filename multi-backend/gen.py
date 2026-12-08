@@ -162,6 +162,14 @@ rep("function resetAll() {\n  const ui = SpreadsheetApp.getUi();",
     "function resetAll() {\n  const ui = SpreadsheetApp.getUi();\n  try { useActiveSheet_(); } catch (e) { ui.alert(e.message); return; }")
 rep("'⏳ Release requests pending more than ' + SETTINGS.PENDING_HOLD_HOURS + ' h'", "'⏳ Release requests pending more than ' + SETTINGS.PENDING_HOLD_HOURS + ' h (this tab)'")
 rep("'♻ Reset ALL entries (start fresh)'", "'♻ Reset ALL entries of this tab (start fresh)'")
+rep('''    if (body.action !== 'submit') throw new Error('Unknown action');
+    use_(body.cat);''', '''    if (body.action === 'track') { lock.waitLock(20000); return json_(track_(body)); }
+    if (body.action === 'inviteCreate') { lock.waitLock(20000); return json_(inviteCreate_(body)); }
+    if (body.action === 'invites') return json_(invites_(body));
+    if (body.action === 'inviteDelete') { lock.waitLock(20000); return json_(inviteDelete_(body)); }
+    if (body.action !== 'submit') throw new Error('Unknown action');
+    use_(body.cat);''')
+src += open('multi-backend/invites.gs.js').read()
 left = [l for l in src.splitlines() if 'registers' not in l and 'Flick' in l or 'FLICK' in l or 'LAUNCH' in l]
 assert not left, left
 open('multi-backend/Code.gs', 'w').write(src)

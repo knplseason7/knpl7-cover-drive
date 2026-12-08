@@ -208,7 +208,7 @@ def patch_index(s, k, c):
         '<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@500;600&display=swap" rel="stylesheet">')
     rep('<body>\n', '<body>\n' + NAV.format(b=c['brochure']))
     rep('Questions? Contact your Team Coordinator / KNPL Core Group.', 'Questions? Krishnadas M N · 99862 18725, or your Team Coordinator.')
-    s = s.replace('?v=3', '?v=5').replace('?v=4', '?v=5')
+    s = s.replace('?v=3', '?v=6').replace('?v=4', '?v=6')
     if k == 'AM':
         rep('<p class="muted">These details appear on your receipt, poster and KNPL social media.</p>',
             '<p class="muted">These details appear on your receipt and on the Annadanam Mithra Wall.</p>')

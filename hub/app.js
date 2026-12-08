@@ -50,7 +50,14 @@
   const isPhone = () => window.matchMedia("(max-width:760px)").matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
   const catOf = k => CATS.find(c => c.key === k);
 
-  const S = { screen: "welcome", team: null, data: {}, loaded: false, failed: false, cat: null, cart: {}, jersey: [], page: 0,
+  const INV = (qs.get("inv") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const RANGE = { min: Math.max(0, +qs.get("min") || 0), max: Math.max(0, +qs.get("max") || 0) };
+  const sent = {};
+  function track(ev, extra) {   // tells the inviting franchise how far the sponsor got (Team Desk ▸ Follow up)
+    if (!INV || (ev !== "submit" && sent[ev])) return; sent[ev] = 1;
+    try { fetch(MULTI, { method: "POST", keepalive: true, body: JSON.stringify(Object.assign({ action: "track", inv: INV, ev }, extra || {})) }).catch(() => {}); } catch (e) {}
+  }
+  const S = { useRange: !!RANGE.max, screen: "welcome", team: null, data: {}, loaded: false, failed: false, cat: null, cart: {}, jersey: [], page: 0,
     me: { name: "", mobile: "", email: "" }, files: { logo: null, proof: null }, pay: { mode: "UPI", ref: "" }, result: null, showQr: false };
 
   /* ---------- toast + sheet ---------- */
@@ -78,6 +85,8 @@
   }
   const left = it => Math.max(0, it.slots - it.taken);
   const isOff = it => left(it) === 0 || it.closed;
+  const inRange = it => !S.useRange || (it.rate <= RANGE.max && (it.rate >= RANGE.min || (it.slots > 1 && it.rate * left(it) >= RANGE.min)));
+  const listOf = k => (S.data[k] || []).filter(inRange);
   const nm = it => (META[it.code] && META[it.code].n) || it.name.replace(/^KNPL-7 /, "");
 
   /* ---------- guide (mascot + bubble + buttons) ---------- */
@@ -140,9 +149,10 @@
   /* ---------- 2. choose a category ---------- */
   function vChoose() {
     if (!S.loaded) { $("#stage").innerHTML = `<div class="loading"><div><div class="spin"></div>Getting the latest open slots…</div></div>`; guide("S", "One moment, I'm checking which slots are still open…", "", ""); return; }
-    $("#stage").innerHTML = `<section class="scr"><h2 class="h2">How would you like to help?</h2><p class="sub">Five simple ways. Pick the one that feels right for you.</p>
-      <div class="cats">${CATS.map(c => {
-        const its = S.data[c.key] || [], open = its.filter(i => !isOff(i)).length;
+    const rn = S.useRange ? `<p class="sub" style="margin:-6px 0 10px">Showing options from <b>${inr(RANGE.min)}</b> to <b>${inr(RANGE.max)}</b>${S.team ? ", suggested by " + esc(S.team.name) : ""}. <button class="linkish" data-act="allrange">Show all options</button></p>` : "";
+    $("#stage").innerHTML = `<section class="scr"><h2 class="h2">How would you like to help?</h2><p class="sub">Five simple ways. Pick the one that feels right for you.</p>${rn}
+      <div class="cats">${CATS.filter(c => !S.useRange || listOf(c.key).some(i => !isOff(i))).map(c => {
+        const its = listOf(c.key), open = its.filter(i => !isOff(i)).length;
         return `<button class="cat" style="--cc:${c.c}" data-cat="${c.key}"><span class="k">${esc(c.name)}</span><div class="tx"><div class="n">${esc(c.title)}</div>
           <div class="p">from ${inr(c.from)}</div></div><div class="w">${esc(c.what)}</div>
           <span class="left">${its.length ? open + " of " + its.length + " open" : ""}</span><span class="go">Choose →</span></button>`;
@@ -170,7 +180,7 @@
   }
   function fillItems() {
     const box = $("#items"); if (!box) return;
-    const c = catOf(S.cat), all = S.data[c.key];
+    const c = catOf(S.cat), all = listOf(c.key);
     const w = box.clientWidth, cols = w >= 960 ? 3 : w >= 600 ? 2 : 1, ih = cols === 1 ? 108 : 124, gap = 10;
     const rows = Math.max(1, Math.floor((box.clientHeight + gap) / (ih + gap))), per = rows * cols, pages = Math.ceil(all.length / per);
     if (S.page >= pages) S.page = pages - 1;
@@ -208,6 +218,7 @@
     const it = (S.data[S.cat] || []).find(i => i.code === code); if (!it || isOff(it)) return;
     n = Math.max(0, Math.min(Math.floor(+n || 0), left(it)));
     if (n) S.cart[code] = n; else delete S.cart[code];
+    if (n) track("choose", { cat: S.cat });
     fillItems(); itemsGuide();
   }
   function jerseyPicker(code) {
@@ -223,7 +234,7 @@
       if (b && !b.disabled) { const n = b.dataset.jt; draft.has(n) ? draft.delete(n) : draft.add(n); paint(); }
       if (e.target.closest("[data-jdone]")) {
         S.jersey = TEAMS.map(t => t.name).filter(n => draft.has(n));
-        if (S.jersey.length) S.cart[code] = S.jersey.length; else delete S.cart[code];
+        if (S.jersey.length) { S.cart[code] = S.jersey.length; track("choose", { cat: S.cat }); } else delete S.cart[code];
         closeSheet(); $("#sheetCard").onclick = null; fillItems(); itemsGuide();
       }
     };
@@ -232,6 +243,7 @@
   /* ---------- 4. your name ---------- */
   function vDetails() {
     const c = catOf(S.cat), t = S.team;
+    track("form", { cat: S.cat });
     const teamOpts = `<option value="">Choose the franchise</option>` + TEAMS.map(x => `<option ${t && t.name === x.name ? "selected" : ""}>${esc(x.name)}</option>`).join("") +
       (c.direct ? `<option value="${DIRECT}" ${!t && S.me.team === DIRECT ? "selected" : ""}>No franchise – directly to KNPL</option>` : "");
     $("#stage").innerHTML = `<section class="scr"><form class="form" id="fDetails" novalidate>
@@ -319,6 +331,7 @@
       const r = await fetch(c.api, { method: "POST", body: JSON.stringify(payload) }).then(x => x.json());
       if (!r.ok) throw new Error(r.error || "Something went wrong. Please try again.");
       S.result = Object.assign(r, { cat: c.key, total: r.total || cartTotal() });
+      track("submit", { cat: c.key, receipt: r.receiptNo, amount: S.result.total, mobile: S.me.mobile });
       S.cart = {}; S.jersey = []; S.files.proof = null; S.pay.ref = "";
       go("thanks"); load();
     } catch (err) {
@@ -372,7 +385,8 @@
   }
   function setTeam(t) {
     S.team = t; S.me.team = t ? t.name : "";
-    history.replaceState(history.state, "", t ? "?team=" + t.no : location.pathname);
+    const u = new URLSearchParams(location.search); if (t) u.set("team", t.no); else u.delete("team");
+    history.replaceState(history.state, "", location.pathname + (u.toString() ? "?" + u : ""));
     document.title = t ? "Support " + t.name + " · KNPL-7" : "KNPL-7 · Be part of Season 7";
   }
 
@@ -389,6 +403,7 @@
       else if (act === "submit") submit();
       else if (act === "qr") { S.showQr = !S.showQr; vPay(); }
       else if (act === "again") { S.result = null; S.cat = null; go("choose"); }
+      else if (act === "allrange") { S.useRange = false; render(); }
       return;
     }
     const tm = e.target.closest("[data-team]");
@@ -420,6 +435,7 @@
     const it = (S.data[S.cat] || []).find(i => i.code === q.dataset.qn); if (!it) return;
     const n = Math.max(0, Math.min(Math.floor(+q.value || 0), left(it)));
     if (n) S.cart[it.code] = n; else delete S.cart[it.code];
+    if (n) track("choose", { cat: S.cat });
     q.closest(".it").classList.toggle("sel", !!n); itemsGuide();
   });
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input.qn")) e.target.blur(); if (e.key === "Escape") closeSheet(); });
@@ -433,4 +449,5 @@
   history.replaceState({ screen: "welcome" }, "", location.search || location.pathname);
   render();
   load();
+  track("open");
 })();
