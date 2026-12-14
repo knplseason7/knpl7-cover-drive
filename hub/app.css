@@ -211,3 +211,9 @@ button,input,select{font:inherit;color:inherit}
 .bychip{display:flex;align-items:center;gap:9px;font-size:13px;color:#dde4f2;background:rgba(233,185,73,.12);border:1px solid rgba(233,185,73,.45);border-radius:999px;padding:4px 14px 4px 4px;max-width:520px}
 .bychip img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#fff;flex:none}.bychip b{color:var(--gold2)}
 @media (max-width:560px),(max-height:720px){.welcome.hasby .thanks{display:none}}
+.ppick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:#d3dbec}
+.ppick .sg{border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:6px 13px;font:600 13px Poppins,"Noto Sans Malayalam",sans-serif;cursor:pointer}
+.ppick .sg.on{background:var(--gold);color:#13213f;border-color:var(--gold)}
+.row-btns.dl{gap:6px}
+@media (max-width:560px){.msgbox{max-height:30vh;font-size:12.5px}}
+@media (max-width:560px){#waSend,.row-btns [data-copy]{flex:1 1 40%;padding-left:8px;padding-right:8px}.ppick .sg{padding:5px 11px}}

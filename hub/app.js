@@ -434,16 +434,47 @@
       } catch (err) { $("#l4r").innerHTML = ""; $("#l4e").textContent = (err && err.message) || "Could not check just now. Please try again."; }
     });
   }
+  const POSTERS = { ml: "brochures/KNPL-7_Sponsorship_Rates_Malayalam.jpg", en: "brochures/KNPL-7_Sponsorship_Rates_English.jpg" };
+  const BROCHURE_ALL = "brochures/KNPL-7_Sponsorship_Brochure_All_Categories.pdf";
+  let posterPick = "ml";
   function shareSheet(pl) {
     const t = teamOf(pl), url = location.origin + location.pathname + "?team=" + t.no + "&by=" + pl.id, first = pl.n.split(" ")[0];
-    const msg = `🏏 KNPL Season 7 · Sponsorship\n👉 ${url}\n\nനമസ്കാരം! KNPL Season 7-ൽ ഞാൻ *${t.name}* ടീമിനുവേണ്ടി കളിക്കുന്നു. ₹32 മുതൽ Sponsor ചെയ്ത് ഞങ്ങളെ പിന്തുണയ്ക്കാമോ? 2 മിനിറ്റ് മതി. 🙏\n– ${pl.n}`;
-    sheet(`<div class="sheet-head"><div><h3>Namaskaram, ${esc(first)}! 🙏</h3><p class="sub" style="margin:0">Here is your message with <b>${esc(t.name)}</b>’s link. Send it with the poster. Every sponsorship through it counts for your team.<span class="ml"> Poster-നൊപ്പം ഈ സന്ദേശം അയയ്ക്കൂ. ഈ link വഴിയുള്ള Sponsorship ടീമിന്റെ Target-ൽ ചേർക്കും.</span></p></div><button class="icon-btn" data-close>×</button></div>
+    const msg = `🏏 KNPL Season 7 · Sponsorship\n👉 ${url}\n\nനമസ്കാരം! KNPL Season 7-ൽ ഞാൻ *${t.name}* ടീമിനുവേണ്ടി കളിക്കുന്നു. സാധ്യമായ ഒരു സ്പോൺസർഷിപ് നൽകി ഞങ്ങളെ പിന്തുണയ്ക്കാമോ?\n\n₹32 മുതൽ ₹50000 വരെയുള്ള വിവിധ തരത്തിൽ ഉള്ള സ്പോൺസർഷിപ്പുകൾ ലഭ്യമാണ്. സ്പോൺസർഷിപ് തുകകളും കാറ്റഗറിയും കാണാവുന്ന പോസ്റ്റർ അയക്കാം.\n\n2 മിനിറ്റ് മതി. 🙏\n– ${pl.n}`;
+    const seg = k => `<button class="sg${posterPick === k ? " on" : ""}" data-pp="${k}">${{ ml: "മലയാളം", en: "English", no: "No poster" }[k]}</button>`;
+    sheet(`<div class="sheet-head"><div><h3>Namaskaram, ${esc(first)}! 🙏</h3><p class="sub" style="margin:0">Your message with <b>${esc(t.name)}</b>’s link. Every sponsorship through it counts for your team.<span class="ml"> ഈ link വഴിയുള്ള Sponsorship ടീമിന്റെ Target-ൽ ചേർക്കും.</span></p></div><button class="icon-btn" data-close>×</button></div>
       <div class="msgbox">${esc(msg)}</div>
-      <div class="row-btns" style="margin-top:10px">
-        <a class="btn main" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>
-        <button class="btn soft" data-copy="${esc(msg)}" data-done="Message copied ✓ · സന്ദേശം Copy ചെയ്തു">📋 Copy message</button>
-        <button class="btn soft small" data-copy="${esc(url)}">🔗 Copy link only</button></div>
-      <p class="sub" style="margin:10px 0 0">Not you? <button class="linkish" data-act="iamplayer">Try again</button></p>`);
+      <div class="ppick"><span>Add the rates poster:</span>${seg("ml")}${seg("en")}${seg("no")}</div>
+      <div class="row-btns" style="margin-top:8px">
+        <button class="btn main" id="waSend">Send on WhatsApp</button>
+        <button class="btn soft" data-copy="${esc(msg)}" data-done="Message copied ✓ · സന്ദേശം Copy ചെയ്തു">📋 Copy message</button></div>
+      <div class="row-btns dl" style="margin-top:8px">
+        <a class="btn soft small" id="ppDl" href="${POSTERS[posterPick === "en" ? "en" : "ml"]}" download>⬇ Rates poster</a>
+        <a class="btn soft small" href="${BROCHURE_ALL}" download>⬇ Detailed brochure (no rates)</a>
+        <button class="linkish" data-act="iamplayer">Not you?</button></div>`);
+    $("#sheet").querySelectorAll("[data-pp]").forEach(b => b.addEventListener("click", () => {
+      posterPick = b.dataset.pp;
+      $("#sheet").querySelectorAll("[data-pp]").forEach(x => x.classList.toggle("on", x === b));
+      $("#ppDl").href = POSTERS[posterPick === "en" ? "en" : "ml"];
+    }));
+    $("#waSend").addEventListener("click", async () => {
+      const wa = "https://wa.me/?text=" + encodeURIComponent(msg);
+      if (posterPick === "no") { window.open(wa, "_blank"); return; }
+      const src = POSTERS[posterPick];
+      try {
+        const blob = await fetch(src).then(r => r.blob());
+        const file = new File([blob], src.split("/").pop(), { type: "image/jpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.clipboard.writeText(msg); } catch (e) {}
+          await navigator.share({ files: [file], text: msg });
+          toast("Choose WhatsApp. If the message is missing, paste it (already copied).");
+          return;
+        }
+      } catch (e) { if (e && e.name === "AbortError") return; }
+      // laptop / older phones: save the poster, then open WhatsApp with the message
+      const a = document.createElement("a"); a.href = src; a.download = src.split("/").pop(); document.body.appendChild(a); a.click(); a.remove();
+      window.open(wa, "_blank");
+      toast("Poster saved ✓ Attach it in WhatsApp with the message.");
+    });
   }
   /* "I'd like to sponsor": find the player who told you -> his team is credited */
   function sponsorSheet() {
@@ -487,7 +518,9 @@
     sheet(`<div class="sheet-head"><div><h3>Brochures</h3><p class="sub" style="margin:0">Every item, what it gives you, and the price.</p></div><button class="icon-btn" data-close>×</button></div>
       <div class="doclist">${CATS.map(c => `<div class="doc" style="--cc:${c.c}"><b>${esc(c.title)}</b>
         <a class="btn soft small" href="brochures/${c.pdf}" download>⬇ Brochure</a>${c.one ? `<a class="btn soft small" href="brochures/${c.one}" download>⬇ 1 page</a>` : ""}</div>`).join("")}
-        <div class="doc" style="--cc:#e9b949"><b>All categories · short guide</b><a class="btn soft small" href="brochures/KNPL-7_Sponsorship_Guide_All_Categories.pdf" download>⬇ Guide</a></div></div>
+        <div class="doc" style="--cc:#e9b949"><b>All categories · short guide</b><a class="btn soft small" href="brochures/KNPL-7_Sponsorship_Guide_All_Categories.pdf" download>⬇ Guide</a></div>
+        <div class="doc" style="--cc:#e9b949"><b>All categories · detailed brochure (no rates)</b><a class="btn soft small" href="${BROCHURE_ALL}" download>⬇ Brochure</a></div>
+        <div class="doc" style="--cc:#e9b949"><b>One-page rates poster</b><a class="btn soft small" href="${POSTERS.ml}" download>⬇ മലയാളം</a><a class="btn soft small" href="${POSTERS.en}" download>⬇ English</a></div></div>
       <p style="margin:12px 0 0"><button class="linkish" data-act="lookup">Already sponsored? Get your receipt & poster</button></p>
       <p class="sub" style="margin:8px 0 0">Questions? Krishnadas M N · <a href="tel:+919986218725" style="color:var(--gold2)">99862 18725</a> · or your franchise's Team Coordinator.</p>`);
   }
