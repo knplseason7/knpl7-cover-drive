@@ -157,7 +157,8 @@
     if (!t && !S.skipTeam) return vGate();
     let teamHtml = "";
     if (t) {
-      const x = S.loaded ? tally(t.name) : null;
+      let x = S.loaded ? tally(t.name) : null;
+      if (x && x.conf + x.pend >= TARGET) x = null;   // target met: show no progress, so nobody feels the team needs no more help
       teamHtml = `<div class="teamcard"><img src="${t.logo}" alt=""><div class="t"><small>You are supporting</small><b>${esc(t.name)}</b>
         ${x ? `<small>${inr(x.conf + x.pend)} raised${x.conf + x.pend >= TARGET ? " · target reached 🎉" : " of " + inr(TARGET) + " target"}</small><div class="bar"><i style="width:${Math.min(100, x.conf / TARGET * 100)}%"></i><i class="p" style="width:${Math.min(100, x.pend / TARGET * 100)}%"></i></div>` : `<small>Franchise owner: ${esc(t.owner)}</small>`}
         </div><button class="linkish" data-act="team">change</button></div>`;
