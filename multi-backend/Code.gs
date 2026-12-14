@@ -191,6 +191,19 @@ function setupCommon_() {
   Logger.log('Setup complete. Upload folder: ' + DriveApp.getFolderById(props.getProperty('FOLDER_ID')).getUrl());
 }
 
+/* Upload folder that heals itself: if the saved folder was deleted, moved to bin or is not reachable by
+   this script's account, a new one is created and remembered, so a sponsor's form never fails for this. */
+function uploadFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('FOLDER_ID');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { console.error('Upload folder not usable: ' + e); } }
+  try {
+    const f = DriveApp.createFolder(SETTINGS.UPLOAD_FOLDER_NAME);
+    props.setProperty('FOLDER_ID', f.getId());
+    return f;
+  } catch (e) { console.error('Could not create upload folder: ' + e); return null; }
+}
+
 /* ============================ WEB ENDPOINTS ============================ */
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -315,7 +328,7 @@ function submit_(body) {
   });
 
   // Files
-  const folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER_ID'));
+  const folder = uploadFolder_();
   const props = PropertiesService.getScriptProperties();
   const seq = Number(props.getProperty('RECEIPT_SEQ_' + CUR) || 0) + 1;
   props.setProperty('RECEIPT_SEQ_' + CUR, String(seq));
@@ -419,8 +432,15 @@ function saveFile_(folder, f, name) {
   const bytes = Utilities.base64Decode(String(f.data).split(',').pop());
   if (bytes.length > SETTINGS.MAX_FILE_BYTES) throw new Error('File too large: ' + f.name);
   const ext = (String(f.name || '').match(/\.[a-z0-9]+$/i) || [''])[0];
-  const file = folder.createFile(Utilities.newBlob(bytes, f.type || 'application/octet-stream', name + ext));
-  return file;
+  try {
+    const target = folder || uploadFolder_();
+    if (!target) throw new Error('no upload folder');
+    return target.createFile(Utilities.newBlob(bytes, f.type || 'application/octet-stream', name + ext));
+  } catch (e) {
+    // never lose a sponsor's submission because a file could not be stored: note it in the sheet instead
+    console.error('File not saved (' + name + '): ' + e);
+    return { getUrl: function () { return 'UPLOAD FAILED - collect from sponsor'; }, getId: function () { return ''; } };
+  }
 }
 
 function clean_(v) {
