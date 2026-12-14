@@ -124,7 +124,8 @@ rep("sh.getRange(2, COL['Status'] + 1, 2000, 1).setDataValidation(rule);",
 
 rep('''    if (p.action === 'lookup') return json_(lookup_(p.receipt, p.mobile));
     return json_(Object.assign(status_(), { launchAt: SETTINGS.LAUNCH_AT }));''',
-    '''    if (p.action === 'all') {
+    '''    if (p.action === 'illams') return json_(illams_());
+    if (p.action === 'all') {
       const out = {};
       Object.keys(CATS).forEach(k => { use_(k); out[k] = status_(); });
       return json_({ ok: true, cats: out, updated: new Date().toISOString() });
@@ -164,12 +165,14 @@ rep("'⏳ Release requests pending more than ' + SETTINGS.PENDING_HOLD_HOURS + '
 rep("'♻ Reset ALL entries (start fresh)'", "'♻ Reset ALL entries of this tab (start fresh)'")
 rep('''    if (body.action !== 'submit') throw new Error('Unknown action');
     use_(body.cat);''', '''    if (body.action === 'track') { lock.waitLock(20000); return json_(track_(body)); }
+    if (body.action === 'who') return json_(who_(body));
     if (body.action === 'inviteCreate') { lock.waitLock(20000); return json_(inviteCreate_(body)); }
     if (body.action === 'invites') return json_(invites_(body));
     if (body.action === 'inviteDelete') { lock.waitLock(20000); return json_(inviteDelete_(body)); }
     if (body.action !== 'submit') throw new Error('Unknown action');
     use_(body.cat);''')
 src += open('multi-backend/invites.gs.js').read()
+src += open('multi-backend/players.gs.js').read()
 left = [l for l in src.splitlines() if 'registers' not in l and 'Flick' in l or 'FLICK' in l or 'LAUNCH' in l]
 assert not left, left
 open('multi-backend/Code.gs', 'w').write(src)

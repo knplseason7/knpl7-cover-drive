@@ -58,7 +58,7 @@
     try { fetch(MULTI, { method: "POST", keepalive: true, body: JSON.stringify(Object.assign({ action: "track", inv: INV, ev }, extra || {})) }).catch(() => {}); } catch (e) {}
   }
   const S = { useRange: !!RANGE.max, screen: "welcome", team: null, data: {}, loaded: false, failed: false, cat: null, cart: {}, jersey: [], page: 0,
-    me: { name: "", mobile: "", email: "" }, files: { logo: null, proof: null }, pay: { mode: "UPI", ref: "" }, result: null, showQr: false };
+    me: { name: "", mobile: "", email: "" }, by: null, players: [], illams: {}, files: { logo: null, proof: null }, pay: { mode: "UPI", ref: "" }, result: null, showQr: false };
 
   /* ---------- toast + sheet ---------- */
   function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3200); }
@@ -76,6 +76,33 @@
     S.loaded = true; S.failed = !Object.keys(S.data).length;
     if (["choose", "items", "welcome"].includes(S.screen)) render();
   }
+  /* ---------- players (for "I'm a player" and "who invited you?") ---------- */
+  const PHOTO = id => "https://knplseason7.github.io/knpl7/auction/th/" + id + ".webp";
+  const BY = (qs.get("by") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  let playersP = null;
+  function loadPlayers() {
+    if (playersP) return playersP;
+    const live = fetch("https://knplseason7.github.io/knpl7/auction/k7squads.json?t=" + Date.now()).then(r => r.json())
+      .then(d => d.teams.flatMap((t, i) => t.pl.map(x => ({ id: x[0], n: (d.p[x[0]] || {}).n || x[0], t: i + 1, r: x[1] }))));
+    playersP = live.catch(() => fetch("hub/squads.json").then(r => r.json()).then(d => d.pl.map(x => ({ id: x[0], n: x[1], t: x[2], r: x[3] }))))
+      .then(list => { S.players = list.filter(x => x.n); return S.players; }).catch(() => (S.players = []));
+    fetch(MULTI + "?action=illams").then(r => r.json()).then(d => { if (d.ok) { S.illams = d.illams; if (!$("#sheet").hidden && $("#pq")) findPlayers(); } }).catch(() => {});
+    return playersP;
+  }
+  const pById = id => S.players.find(x => x.id === id);
+  const teamOf = pl => TEAMS[pl.t - 1];
+  const roleTxt = r => ({ O: "Owner", D: "Drafted", S: "" }[r] || "");
+  function pCard(pl, act) {
+    const t = teamOf(pl), il = S.illams[pl.id];
+    return `<button class="pl" ${act}="${pl.id}"><img class="ph" src="${PHOTO(pl.id)}" alt="" loading="lazy" onerror="this.src='assets/knpl-logo.png'">
+      <span class="pi"><b>${esc(pl.n)}</b><small>${il ? esc(il) : "&nbsp;"}</small><span class="pt"><img src="${t.logo}" alt="">${esc(t.name)}${roleTxt(pl.r) ? " · " + roleTxt(pl.r) : ""}</span></span><i>›</i></button>`;
+  }
+  function setBy(pl) {
+    S.by = pl || null;
+    const u = new URLSearchParams(location.search); if (pl) u.set("by", pl.id); else u.delete("by");
+    history.replaceState(history.state, "", location.pathname + (u.toString() ? "?" + u : ""));
+  }
+
   function tally(teamName) {
     let conf = 0, pend = 0;
     CATS.forEach(c => (S.data[c.key] || []).forEach(it => (it.sponsors || []).forEach(s => {
@@ -127,24 +154,41 @@
   /* ---------- 1. welcome ---------- */
   function vWelcome() {
     const t = S.team;
+    if (!t && !S.skipTeam) return vGate();
     let teamHtml = "";
     if (t) {
       const x = S.loaded ? tally(t.name) : null;
       teamHtml = `<div class="teamcard"><img src="${t.logo}" alt=""><div class="t"><small>You are supporting</small><b>${esc(t.name)}</b>
         ${x ? `<small>${inr(x.conf + x.pend)} raised${x.conf + x.pend >= TARGET ? " · target reached 🎉" : " of " + inr(TARGET) + " target"}</small><div class="bar"><i style="width:${Math.min(100, x.conf / TARGET * 100)}%"></i><i class="p" style="width:${Math.min(100, x.pend / TARGET * 100)}%"></i></div>` : `<small>Franchise owner: ${esc(t.owner)}</small>`}
         </div><button class="linkish" data-act="team">change</button></div>`;
+      if (S.by) teamHtml += `<div class="bychip"><img src="${PHOTO(S.by.id)}" alt="" onerror="this.src='assets/knpl-logo.png'"><span>Invited by <b>${esc(S.by.n)}</b>${S.illams[S.by.id] ? " · " + esc(S.illams[S.by.id]) : ""}</span></div>`;
     }
-    $("#stage").innerHTML = `<section class="scr welcome">
+    $("#stage").innerHTML = `<section class="scr welcome${S.by ? " hasby" : ""}">
       <img class="logo" src="assets/knpl-logo.png" alt="KNPL">
       <div><h1 class="h1">Namaskaram, and <span>thank you</span> for being here.</h1>
       <p class="ml">നമസ്കാരം! KNPL-ലേക്ക് സ്വാഗതം.</p></div>
       <p class="thanks">KNPL is our own league, built by our community for our community. Whatever you give, a packet of milk or the Champions Trophy, becomes part of Season 7, and we will remember it with gratitude.</p>
       <p class="facts"><b>16</b> teams · <b>248</b> players · <b>47</b> matches · <b>11–14 Feb 2027</b>, Angamaly</p>
-      ${teamHtml || `<button class="linkish" data-act="team">Invited by a franchise? Tap to choose your team</button>`}
-      <button class="btn soft small mylink" data-act="mylink">🔗 Franchise team? Get your team’s sponsorship link<span class="ml"> · ടീമിന്റെ link എടുക്കാം</span></button>
+      ${teamHtml || `<button class="linkish" data-act="iamsponsor">Invited by a KNPL player? Tap to find him</button>`}
     </section>`;
     guide("T", "Namaskaram! I'm <b>Thuppan</b>. Shankaran and I will walk you through. It takes about two minutes, and every step is on one screen.",
       "", `<button class="btn main" data-act="start">Let's begin 🙏</button>`);
+  }
+
+  /* first screen of the common link: player or sponsor? */
+  function vGate() {
+    $("#stage").innerHTML = `<section class="scr welcome gate">
+      <img class="logo" src="assets/knpl-logo.png" alt="KNPL">
+      <div><h1 class="h1">Namaskaram! <span>Welcome</span> to KNPL Season 7</h1>
+      <p class="ml">നമസ്കാരം! KNPL സീസൺ 7-ലേക്ക് സ്വാഗതം.</p></div>
+      <div class="pick2">
+        <button class="choice" data-act="iamplayer"><i>🏏</i><b>I’m a KNPL-7 player</b><span>Get my team’s link to share with sponsors</span><span class="ml">എന്റെ ടീമിന്റെ Sponsorship link എടുക്കാം</span></button>
+        <button class="choice gold" data-act="iamsponsor"><i>🙏</i><b>I’d like to sponsor</b><span>Find the player who told you, then choose your gift</span><span class="ml">എന്നെ അറിയിച്ച കളിക്കാരനെ കണ്ടെത്തി Sponsor ചെയ്യാം</span></button>
+      </div>
+      <p class="facts"><b>16</b> teams · <b>248</b> players · <b>47</b> matches · <b>11–14 Feb 2027</b>, Angamaly</p>
+    </section>`;
+    guide("T", "Namaskaram! I’m <b>Thuppan</b>. Are you a <b>player</b> sharing this link, or a <b>well-wisher</b> who’d like to sponsor? Tap one.",
+      "കളിക്കാരനാണോ, Sponsor ആണോ? ഒന്ന് തിരഞ്ഞെടുക്കൂ.", "");
   }
 
   /* ---------- 2. choose a category ---------- */
@@ -158,7 +202,7 @@
           <div class="p">from ${inr(c.from)}</div></div><div class="w">${esc(c.what)}</div>
           <span class="left">${its.length ? open + " of " + its.length + " open" : ""}</span><span class="go">Choose →</span></button>`;
       }).join("")}</div></section>`;
-    guide("S", "I'm <b>Shankaran</b>. There is something here for everyone, from <b>₹32</b> for a packet of milk to the Champions Trophy. Every gift counts the same in our hearts.",
+    guide("S", (S.by ? `Thank you! Your gift will count for <b>${esc(teamOf(S.by).name)}</b>, invited by <b>${esc(S.by.n)}</b>. ` : S.team ? `Your gift will count for <b>${esc(S.team.name)}</b>. ` : "") + "I'm <b>Shankaran</b>. There is something here for everyone, from <b>₹32</b> for a packet of milk to the Champions Trophy.",
       "", "");
     if (S.failed) toast("Couldn't reach the live slots. Please check your internet and try again.");
   }
@@ -324,7 +368,7 @@
     const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
     const payload = { action: "submit", cat: c.cat || undefined,
       data: { sponsorName: S.me.name, displayName: S.me.name, contactPerson: S.me.name, mobile: S.me.mobile, email: S.me.email, city: "", social: "",
-        team: S.me.team, paymentMode: f.mode.value, txnRef: ref, paymentDate: today, notes: "Booked on the KNPL-7 sponsorship page",
+        team: S.me.team, paymentMode: f.mode.value, txnRef: ref, paymentDate: today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
         items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : { code: l.code, qty: l.qty }) },
       files: { logo: S.files.logo, leaflet: null, proof: S.files.proof } };
     btn.disabled = true; btn.textContent = "Sending your gift…"; $("#pErr").textContent = "";
@@ -366,6 +410,60 @@
       <div class="teams">${TEAMS.map(t => `<button class="tm ${S.team && S.team.no === t.no ? "on" : ""}" data-team="${t.no}"><img src="${t.logo}" alt="">${esc(t.name)}</button>`).join("")}</div>
       <div class="row-btns" style="margin-top:12px"><button class="btn soft small" data-team="0">No particular team</button></div>`);
   }
+  /* "I'm a player": last 4 digits of WhatsApp -> who are you -> your team's message */
+  function playerSheet(msg) {
+    loadPlayers();
+    sheet(`<div class="sheet-head"><div><h3>Get your team’s sponsorship link</h3><p class="sub" style="margin:0">Type the <b>last 4 digits</b> of your WhatsApp number (the one you registered with).<span class="ml"> Register ചെയ്ത WhatsApp നമ്പറിന്റെ <b>അവസാന 4 അക്കം</b> നൽകുക.</span></p></div><button class="icon-btn" data-close>×</button></div>
+      <form id="l4f" class="l4"><input id="l4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="• • • •" aria-label="Last 4 digits"><button class="btn main">Find me</button></form>
+      <p class="err" id="l4e">${msg || ""}</p><div id="l4r"></div>
+      <p class="sub" style="margin:10px 0 0">Owner or coordinator not in a squad? <button class="linkish" data-act="mylink">Choose your team instead</button></p>`);
+    const f = $("#l4f"), i = $("#l4");
+    setTimeout(() => i.focus(), 60);
+    i.addEventListener("input", () => { i.value = i.value.replace(/\D/g, "").slice(0, 4); if (i.value.length === 4) f.requestSubmit(); });
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); const d = i.value; if (d.length !== 4) { $("#l4e").textContent = "Please type 4 digits."; return; }
+      $("#l4e").textContent = ""; $("#l4r").innerHTML = `<p class="sub">Looking you up…</p>`;
+      try {
+        const [r] = await Promise.all([fetch(MULTI, { method: "POST", body: JSON.stringify({ action: "who", last4: d }) }).then(x => x.json()), loadPlayers()]);
+        if (!r.ok) throw new Error(r.error);
+        const mine = r.ids.map(pById).filter(Boolean);
+        if (!mine.length) { $("#l4r").innerHTML = `<div class="none"><b>No KNPL-7 squad player found with ••••${d}.</b><span class="ml">ഈ നമ്പറിൽ Squad-ൽ ആരെയും കണ്ടില്ല.</span>
+          <div class="row-btns"><button class="btn soft small" data-act="iamplayer">Try again</button><button class="btn soft small" data-act="mylink">Choose my team</button></div></div>`; return; }
+        $("#l4r").innerHTML = `<p class="sub" style="margin:0 0 6px">${mine.length > 1 ? "Tap your name:" : "Is this you? Tap to continue."}<span class="ml"> നിങ്ങളാണോ? തൊടുക.</span></p><div class="pls">${mine.map(p => pCard(p, "data-me")).join("")}</div>`;
+      } catch (err) { $("#l4r").innerHTML = ""; $("#l4e").textContent = (err && err.message) || "Could not check just now. Please try again."; }
+    });
+  }
+  function shareSheet(pl) {
+    const t = teamOf(pl), url = location.origin + location.pathname + "?team=" + t.no + "&by=" + pl.id, first = pl.n.split(" ")[0];
+    const msg = `🏏 KNPL Season 7 · Sponsorship\n👉 ${url}\n\nനമസ്കാരം! KNPL Season 7-ൽ ഞാൻ *${t.name}* ടീമിനുവേണ്ടി കളിക്കുന്നു. ₹32 മുതൽ Sponsor ചെയ്ത് ഞങ്ങളെ പിന്തുണയ്ക്കാമോ? 2 മിനിറ്റ് മതി. 🙏\n– ${pl.n}`;
+    sheet(`<div class="sheet-head"><div><h3>Namaskaram, ${esc(first)}! 🙏</h3><p class="sub" style="margin:0">Here is your message with <b>${esc(t.name)}</b>’s link. Send it with the poster. Every sponsorship through it counts for your team.<span class="ml"> Poster-നൊപ്പം ഈ സന്ദേശം അയയ്ക്കൂ. ഈ link വഴിയുള്ള Sponsorship ടീമിന്റെ Target-ൽ ചേർക്കും.</span></p></div><button class="icon-btn" data-close>×</button></div>
+      <div class="msgbox">${esc(msg)}</div>
+      <div class="row-btns" style="margin-top:10px">
+        <a class="btn main" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a>
+        <button class="btn soft" data-copy="${esc(msg)}" data-done="Message copied ✓ · സന്ദേശം Copy ചെയ്തു">📋 Copy message</button>
+        <button class="btn soft small" data-copy="${esc(url)}">🔗 Copy link only</button></div>
+      <p class="sub" style="margin:10px 0 0">Not you? <button class="linkish" data-act="iamplayer">Try again</button></p>`);
+  }
+  /* "I'd like to sponsor": find the player who told you -> his team is credited */
+  function sponsorSheet() {
+    sheet(`<div class="sheet-head"><div><h3>Who told you about KNPL?</h3><p class="sub" style="margin:0">Search the player’s name or Illam. Your gift will count for his team.<span class="ml"> അറിയിച്ച കളിക്കാരന്റെ പേരോ ഇല്ലപ്പേരോ തിരയൂ.</span></p></div><button class="icon-btn" data-close>×</button></div>
+      <input id="pq" class="search" type="search" autocomplete="off" placeholder="🔍 Type a name or Illam, e.g. Krishnadas">
+      <div id="pqr" class="pls scroll"><p class="sub">Loading players…</p></div>
+      <div class="row-btns" style="margin-top:10px"><button class="btn soft small" data-act="noinvite">No one in particular · continue</button></div>`);
+    const q = $("#pq"); setTimeout(() => q.focus(), 60);
+    q.addEventListener("input", findPlayers);
+    loadPlayers().then(findPlayers);
+  }
+  function findPlayers() {
+    const box = $("#pqr"), q = $("#pq"); if (!box || !q) return;
+    const words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    if (!S.players.length) { box.innerHTML = `<p class="sub">Loading players…</p>`; return; }
+    if (!words.length) { box.innerHTML = `<p class="sub hint">Start typing. Photos, names, Illam and team will appear here.<span class="ml"> ടൈപ്പ് ചെയ്യാൻ തുടങ്ങൂ.</span></p>`; return; }
+    const hits = S.players.filter(p => { const h = (p.n + " " + (S.illams[p.id] || "") + " " + teamOf(p).name).toLowerCase(); return words.every(w => h.includes(w)); })
+      .map(p => ({ p, k: words.filter(w => (" " + p.n.toLowerCase()).includes(" " + w)).length })).sort((a, b) => b.k - a.k).map(x => x.p).slice(0, 12);
+    box.innerHTML = hits.length ? hits.map(p => pCard(p, "data-by")).join("") : `<p class="sub">No player found. Try another spelling, or tap “No one in particular”.</p>`;
+  }
+
   /* franchise members: pick a team, copy / WhatsApp that team's link */
   function linkSheet(no) {
     const t = TEAMS[no - 1];
@@ -417,6 +515,9 @@
       if (act === "start") go("choose");
       else if (act === "team") teamSheet();
       else if (act === "mylink") linkSheet(0);
+      else if (act === "iamplayer") playerSheet();
+      else if (act === "iamsponsor") sponsorSheet();
+      else if (act === "noinvite") { S.skipTeam = true; setBy(null); closeSheet(); go("choose"); }
       else if (act === "lookup") lookupSheet();
       else if (act === "details") go("details");
       else if (act === "topay") toPay();
@@ -426,12 +527,16 @@
       else if (act === "allrange") { S.useRange = false; render(); }
       return;
     }
+    const me = e.target.closest("[data-me]");
+    if (me) { const pl = pById(me.dataset.me); if (pl) shareSheet(pl); return; }
+    const by = e.target.closest("[data-by]");
+    if (by) { const pl = pById(by.dataset.by); if (pl) { setTeam(teamOf(pl)); setBy(pl); closeSheet(); toast("🙏 Your gift will count for " + teamOf(pl).name + ", invited by " + pl.n); go("choose"); } return; }
     const lt = e.target.closest("[data-lt]");
     if (lt) { linkSheet(+lt.dataset.lt); return; }
     const cp = e.target.closest("[data-copy]");
-    if (cp) { const v = cp.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied ✓ · Link copy ചെയ്തു"), () => { $("#lnk").select(); toast("Press and hold to copy the link"); }); return; }
+    if (cp) { const v = cp.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast(cp.dataset.done || "Link copied ✓ · Link copy ചെയ്തു"), () => { const l = $("#lnk"); if (l) l.select(); toast("Copy did not work here. Press and hold to copy."); }); return; }
     const tm = e.target.closest("[data-team]");
-    if (tm && $("#sheet").contains(tm)) { const n = +tm.dataset.team; setTeam(TEAMS[n - 1] || null); closeSheet(); render(); return; }
+    if (tm && $("#sheet").contains(tm)) { const n = +tm.dataset.team; setTeam(TEAMS[n - 1] || null); if (S.by && (!S.team || S.by.t !== S.team.no)) setBy(null); if (!S.team) S.skipTeam = true; closeSheet(); render(); return; }
     const ct = e.target.closest("[data-cat]");
     if (ct) {
       const k = ct.dataset.cat;
@@ -464,13 +569,14 @@
   });
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input.qn")) e.target.blur(); if (e.key === "Escape") closeSheet(); });
   $("#docsBtn").addEventListener("click", docsSheet);
-  $("#linkBtn").addEventListener("click", () => linkSheet(0));
+  $("#linkBtn").addEventListener("click", () => playerSheet());
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.screen === "items") fillItems(); }, 120); });
 
   /* ---------- start ---------- */
   const q = qs.get("team");
   const t0 = q ? (/^\d+$/.test(q) ? TEAMS[+q - 1] : TEAMS.find(x => x.name.toLowerCase() === q.toLowerCase())) : null;
   if (t0) setTeam(t0);
+  if (BY) loadPlayers().then(() => { const pl = pById(BY); if (!pl) return; if (!S.team) setTeam(teamOf(pl)); if (S.team.no === pl.t) { S.by = pl; if (S.screen === "welcome") render(); } });
   history.replaceState({ screen: "welcome" }, "", location.search || location.pathname);
   render();
   load();

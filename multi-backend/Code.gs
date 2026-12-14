@@ -195,6 +195,7 @@ function setupCommon_() {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
+    if (p.action === 'illams') return json_(illams_());
     if (p.action === 'all') {
       const out = {};
       Object.keys(CATS).forEach(k => { use_(k); out[k] = status_(); });
@@ -213,6 +214,7 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (body.action === 'track') { lock.waitLock(20000); return json_(track_(body)); }
+    if (body.action === 'who') return json_(who_(body));
     if (body.action === 'inviteCreate') { lock.waitLock(20000); return json_(inviteCreate_(body)); }
     if (body.action === 'invites') return json_(invites_(body));
     if (body.action === 'inviteDelete') { lock.waitLock(20000); return json_(inviteDelete_(body)); }
@@ -779,4 +781,40 @@ function authorize() {
   UrlFetchApp.fetch(TEAMDESK_API, { method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify({ fn: 'teamDeskStatus', args: [] }), muteHttpExceptions: true });
   CacheService.getScriptCache().put('auth_ok', '1', 60);
   Logger.log('Permissions OK. Invites tab ready.');
+}
+
+/* ============================ PLAYERS (who is sharing / who invited the sponsor) ============================
+   Reads the KNPL-7 registration sheet (same Google account). Mobile numbers never leave the server:
+   'who' only answers which Reg IDs have a WhatsApp number ending in the 4 digits typed.
+   'illams' gives Reg ID -> Illam / House name for the player search on the sponsorship page. */
+const REG_SHEET_ID = '1yLTJPg-2sh2xjuF8jVH6imyHxF99tVRmd8RvdStvZpw';
+function regRows_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('reg_v1');
+  if (hit) return JSON.parse(hit);
+  const sh = SpreadsheetApp.openById(REG_SHEET_ID).getSheetByName('Registrations');
+  const v = sh.getDataRange().getDisplayValues(), h = v[0];
+  const ci = n => h.indexOf(n), iId = ci('Reg ID'), iPh = ci('WhatsApp'), iIl = ci('Illam / House Name');
+  if (iId < 0 || iPh < 0 || iIl < 0) throw new Error('Registration sheet columns not found.');
+  const out = {};
+  for (let r = 1; r < v.length; r++) {
+    const id = String(v[r][iId]).trim(); if (!/^KNPL7-\d+$/.test(id)) continue;
+    const ph = String(v[r][iPh]).replace(/\D/g, '');
+    out[id] = [ph.slice(-4), String(v[r][iIl]).trim()];
+  }
+  try { cache.put('reg_v1', JSON.stringify(out), 21600); } catch (e) {}
+  return out;
+}
+function who_(body) {
+  const d = String(body.last4 || '').replace(/\D/g, '');
+  if (d.length !== 4) throw new Error('Type the last 4 digits of your WhatsApp number.');
+  const cache = CacheService.getScriptCache(), k = 'who_n', n = +(cache.get(k) || 0);
+  if (n > 600) throw new Error('Too many tries just now. Please try again in a few minutes.');
+  cache.put(k, String(n + 1), 300);
+  const m = regRows_(), ids = Object.keys(m).filter(id => m[id][0] === d);
+  return { ok: true, ids: ids };
+}
+function illams_() {
+  const m = regRows_(), out = {};
+  Object.keys(m).forEach(id => { if (m[id][1]) out[id] = m[id][1]; });
+  return { ok: true, illams: out };
 }
