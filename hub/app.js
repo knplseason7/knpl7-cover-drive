@@ -141,6 +141,7 @@
       <p class="thanks">KNPL is our own league, built by our community for our community. Whatever you give, a packet of milk or the Champions Trophy, becomes part of Season 7, and we will remember it with gratitude.</p>
       <p class="facts"><b>16</b> teams · <b>248</b> players · <b>47</b> matches · <b>11–14 Feb 2027</b>, Angamaly</p>
       ${teamHtml || `<button class="linkish" data-act="team">Invited by a franchise? Tap to choose your team</button>`}
+      <button class="btn soft small mylink" data-act="mylink">🔗 Franchise team? Get your team’s sponsorship link<span class="ml"> · ടീമിന്റെ link എടുക്കാം</span></button>
     </section>`;
     guide("T", "Namaskaram! I'm <b>Thuppan</b>. Shankaran and I will walk you through. It takes about two minutes, and every step is on one screen.",
       "", `<button class="btn main" data-act="start">Let's begin 🙏</button>`);
@@ -365,6 +366,24 @@
       <div class="teams">${TEAMS.map(t => `<button class="tm ${S.team && S.team.no === t.no ? "on" : ""}" data-team="${t.no}"><img src="${t.logo}" alt="">${esc(t.name)}</button>`).join("")}</div>
       <div class="row-btns" style="margin-top:12px"><button class="btn soft small" data-team="0">No particular team</button></div>`);
   }
+  /* franchise members: pick a team, copy / WhatsApp that team's link */
+  function linkSheet(no) {
+    const t = TEAMS[no - 1];
+    if (!t) {
+      sheet(`<div class="sheet-head"><div><h3>Get your team’s sponsorship link</h3><p class="sub" style="margin:0">Choose your team.<span class="ml"> · നിങ്ങളുടെ ടീം തിരഞ്ഞെടുക്കുക.</span></p></div><button class="icon-btn" data-close>×</button></div>
+        <div class="teams">${TEAMS.map(x => `<button class="tm" data-lt="${x.no}"><img src="${x.logo}" alt="">${esc(x.name)}</button>`).join("")}</div>`);
+      return;
+    }
+    const url = location.origin + location.pathname + "?team=" + t.no;
+    const msg = `🏏 KNPL Season 7 · Sponsorship\n👉 ${url}\n\n${t.name} ടീമിനെ പിന്തുണയ്ക്കാം. ₹32 മുതൽ, 2 മിനിറ്റിൽ. ഹൃദയം നിറഞ്ഞ നന്ദി! 🙏`;
+    sheet(`<div class="sheet-head"><div><h3>${esc(t.name)} · sponsorship link</h3><p class="sub" style="margin:0">Share it with your sponsors. Every sponsorship through it counts for ${esc(t.name)}.<span class="ml"> ഈ link വഴിയുള്ള Sponsorship ടീമിന്റെ Target-ൽ ചേർക്കും.</span></p></div><button class="icon-btn" data-close>×</button></div>
+      <div class="linkbox"><img src="${t.logo}" alt=""><input id="lnk" readonly value="${esc(url)}"></div>
+      <div class="row-btns" style="margin-top:12px">
+        <a class="btn main" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp<span class="ml"> · WhatsApp-ൽ അയയ്ക്കുക</span></a>
+        <button class="btn soft" data-copy="${esc(url)}">📋 Copy link<span class="ml"> · Copy ചെയ്യുക</span></button>
+        <button class="linkish" data-act="mylink">change team</button></div>
+      <p class="sub" style="margin:12px 0 0">Tip: sending it from <b>Team Desk ▸ Sponsorship</b> also shows you whether each sponsor opened it and paid.<span class="ml"> Team Desk വഴി അയച്ചാൽ Sponsor-ന്റെ നിലയും അറിയാം.</span></p>`);
+  }
   function docsSheet() {
     sheet(`<div class="sheet-head"><div><h3>Brochures</h3><p class="sub" style="margin:0">Every item, what it gives you, and the price.</p></div><button class="icon-btn" data-close>×</button></div>
       <div class="doclist">${CATS.map(c => `<div class="doc" style="--cc:${c.c}"><b>${esc(c.title)}</b>
@@ -397,6 +416,7 @@
       const act = a.dataset.act;
       if (act === "start") go("choose");
       else if (act === "team") teamSheet();
+      else if (act === "mylink") linkSheet(0);
       else if (act === "lookup") lookupSheet();
       else if (act === "details") go("details");
       else if (act === "topay") toPay();
@@ -406,6 +426,10 @@
       else if (act === "allrange") { S.useRange = false; render(); }
       return;
     }
+    const lt = e.target.closest("[data-lt]");
+    if (lt) { linkSheet(+lt.dataset.lt); return; }
+    const cp = e.target.closest("[data-copy]");
+    if (cp) { const v = cp.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Link copied ✓ · Link copy ചെയ്തു"), () => { $("#lnk").select(); toast("Press and hold to copy the link"); }); return; }
     const tm = e.target.closest("[data-team]");
     if (tm && $("#sheet").contains(tm)) { const n = +tm.dataset.team; setTeam(TEAMS[n - 1] || null); closeSheet(); render(); return; }
     const ct = e.target.closest("[data-cat]");
@@ -440,6 +464,7 @@
   });
   document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input.qn")) e.target.blur(); if (e.key === "Escape") closeSheet(); });
   $("#docsBtn").addEventListener("click", docsSheet);
+  $("#linkBtn").addEventListener("click", () => linkSheet(0));
   let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.screen === "items") fillItems(); }, 120); });
 
   /* ---------- start ---------- */

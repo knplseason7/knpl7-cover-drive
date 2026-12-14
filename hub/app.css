@@ -176,3 +176,11 @@ button,input,select{font:inherit;color:inherit}
   .pay .file{padding:8px;font-size:12px}.pay .f select{padding:10px}}
 .it .ds{flex:1}
 @media (min-width:1001px){.cat{padding:22px 18px 18px;gap:8px;min-height:min(320px,52vh)}.cat .n{font-size:21px}.cat .w{font-size:14px}.cat .p{font-size:18px}.cat .go{padding:8px 16px;font-size:14px}}
+
+/* team link sheet */
+.mylink{margin-top:2px;font-size:12.5px;white-space:normal;max-width:100%;height:auto;min-height:36px;padding:7px 14px;line-height:1.35;text-align:center;display:inline-block}.mylink .ml,.sheet .ml{font-family:"Noto Sans Malayalam",sans-serif}
+.linkbox{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.05)}
+.linkbox img{width:40px;height:40px;border-radius:50%;background:#fff;object-fit:contain;flex:none}
+.linkbox input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:600 14px Poppins,sans-serif}
+.row-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (max-width:560px){.row-btns .btn .ml{display:none}}
