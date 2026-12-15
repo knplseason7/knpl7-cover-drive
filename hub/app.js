@@ -88,7 +88,8 @@
       .then(d => d.teams.flatMap((t, i) => t.pl.map(x => ({ id: x[0], n: (d.p[x[0]] || {}).n || x[0], t: i + 1, r: x[1] }))));
     playersP = live.catch(() => fetch("hub/squads.json").then(r => r.json()).then(d => d.pl.map(x => ({ id: x[0], n: x[1], t: x[2], r: x[3] }))))
       .then(list => { S.players = list.filter(x => x.n); return S.players; }).catch(() => (S.players = []));
-    fetch(MULTI + "?action=illams").then(r => r.json()).then(d => { if (d.ok) { S.illams = d.illams; if (!$("#sheet").hidden && $("#pq")) findPlayers(); } }).catch(() => {});
+    fetch(MULTI + "?action=illams").then(r => r.json()).then(d => { if (d.ok) { S.illams = d.illams; if (!$("#sheet").hidden && $("#pq")) findPlayers();
+      document.querySelectorAll(".pl[data-me]").forEach(b => { const il = S.illams[b.dataset.me], sm = b.querySelector(".pi small"); if (il && sm) sm.textContent = il; }); } }).catch(() => {});
     return playersP;
   }
   const pById = id => S.players.find(x => x.id === id);
