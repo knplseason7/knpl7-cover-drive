@@ -125,6 +125,7 @@ rep("sh.getRange(2, COL['Status'] + 1, 2000, 1).setDataValidation(rule);",
 rep('''    if (p.action === 'lookup') return json_(lookup_(p.receipt, p.mobile));
     return json_(Object.assign(status_(), { launchAt: SETTINGS.LAUNCH_AT }));''',
     '''    if (p.action === 'illams') return json_(illams_());
+    if (p.action === 'splits') return json_(splits_());
     if (p.action === 'all') {
       const out = {};
       Object.keys(CATS).forEach(k => { use_(k); out[k] = status_(); });

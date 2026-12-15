@@ -209,6 +209,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     if (p.action === 'illams') return json_(illams_());
+    if (p.action === 'splits') return json_(splits_());
     if (p.action === 'all') {
       const out = {};
       Object.keys(CATS).forEach(k => { use_(k); out[k] = status_(); });
@@ -851,4 +852,20 @@ function illams_() {
   const m = regRows_(), out = {};
   Object.keys(m).forEach(id => { if (m[id][1]) out[id] = m[id][1]; });
   return { ok: true, illams: out };
+}
+/* Sponsorship credit moved between teams (Finance Desk ▸ Team accounts, kept in the registration sheet).
+   Public, read-only: used by the Sponsorship Log and the team cards on the sponsorship page. */
+function splits_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('splits_v1');
+  if (hit) return JSON.parse(hit);
+  const sh = SpreadsheetApp.openById(REG_SHEET_ID).getSheetByName('Sponsorship Credit Split');
+  const out = { ok: true, splits: [] };
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().forEach(r => {
+      const amt = Number(String(r[3]).replace(/[^\d.]/g, '')) || 0;
+      if (r[1] && r[2] && amt > 0) out.splits.push({ item: String(r[0]), from: String(r[1]).trim(), to: String(r[2]).trim(), amount: amt });
+    });
+  }
+  try { cache.put('splits_v1', JSON.stringify(out), 300); } catch (e) {}
+  return out;
 }
