@@ -59,6 +59,12 @@ h2 small{font:500 12.5px Poppins,sans-serif;color:var(--muted)}
 .cm img{background:#fff;padding:4px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);margin-top:8px}
 .legend i{display:inline-block;width:18px;height:8px;border-radius:4px;vertical-align:1px;margin-right:5px}
+.jg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.jt{display:flex;align-items:center;gap:9px;background:var(--card);border:1px dashed rgba(255,255,255,.18);border-radius:12px;padding:7px 10px}
+.jt img{width:34px;height:34px;border-radius:50%;background:#fff;object-fit:contain;flex:none;opacity:.55}
+.jt b{display:block;font-size:12.5px;line-height:1.25}.jt span{font-size:11.5px;color:var(--muted)}
+.jt.ok{border:1px solid rgba(127,201,107,.6);background:linear-gradient(150deg,rgba(127,201,107,.16),rgba(10,20,42,.85))}.jt.ok img{opacity:1}.jt.ok span{color:var(--ok);font-weight:600}
+.jn{font-size:11.5px;color:var(--muted);margin:8px 2px 0}
 .share{margin-top:22px;background:var(--card);border:1px solid rgba(233,185,73,.5);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .share p{margin:0;flex:1 1 300px;font-size:14px;line-height:1.5}.share p .ml{display:block;color:var(--gold2);font-size:13px}
 .foot{margin-top:22px;text-align:center;font-size:12px;color:var(--muted);line-height:1.7}
@@ -78,7 +84,7 @@ h2 small{font:500 12.5px Poppins,sans-serif;color:var(--muted)}
   <a class="btn" id="bring" href="../">🏏 Get your team link</a>
   <button class="btn soft" id="shareLog">📤 Share this log</button>
 </div>
-<p class="foot">Team target <b>₹50,000</b> · white line = <b>₹15,000</b> caution deposit · above it, <b>20%</b> comes back to the team as Team Building Allowance.<br>
+<p class="foot">Team target <b>₹50,000</b> · jersey sponsorship counts as amount − <b>₹4,900</b> · white line = <b>₹15,000</b> caution deposit · above it, <b>20%</b> comes back to the team as Team Building Allowance.<br>
 Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KNPL Season 7 · 11–14 Feb 2027, Angamaly</p>
 </div><div class="toast" id="toast"></div>
 <script>
@@ -86,7 +92,8 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
   const MULTI = "https://script.google.com/macros/s/AKfycbzIXS5l4ne_7SlZZnJcRdCENAayBASFSYH6sMzr0hBCto30iGjs1qUxXb6ykdfC1Ds/exec";
   const CD = "https://script.google.com/macros/s/AKfycbzhb0N02RyK_lLfsMxQCooY_BRN1MtGhnVCVc7Wn4w6RtdVdPc30k3QaJs4gzgSkEOF/exec";
   const FL = "https://script.google.com/macros/s/AKfycby1VzRbBVcU8t_I7YYQqL1E8Hskmt9ZgBZDSpMDOAwudSc0bIzQBlsmZ592Xzc_iSkgyQ/exec";
-  const TARGET = 50000, DEPOSIT = 15000, RATE = 0.2;
+  const TARGET = 50000, DEPOSIT = 15000, RATE = 0.2, JERSEY_FEE = 4900;   // jersey sponsorship counts as amount − ₹4,900 (14 jerseys × ₹350)
+  const JAPI = "https://knpl7-finance-api.sobhapremierleague2020.workers.dev/jerseyprop";
   const TEAMS = [["Devils Of Chitrakoot","Balamurali E"],["Ayodhya Warriors","Deepu M"],["Spartans Of Nalanda","Dileep Mampally"],["Mighty Mithilas","Hareesh Govind"],
     ["Kalinga United","Hareesh Kumar G N"],["Kurukshetra Yodhas","Hari Govind N"],["Jaguars Of Jhansi","Hari T R"],["Knights Of Kanchi","Haridas CMP"],
     ["Kombans Of Pataleeputhra","Ivish Kumar"],["Kaaliyanz Of Dwaraka","Jithin Narayanan"],["Madhura Mavericks","Krishnadas M N"],["Panchaala Panthers","Midhun Panthavoor"],
@@ -101,19 +108,27 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
   const getJ = u => fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now()).then(r => r.json());
 
   async function load() {
-    const [m, cd, fl, sp] = await Promise.all([getJ(MULTI + "?action=all"), getJ(CD + "?action=status"), getJ(FL + "?action=status"),
-      getJ(MULTI + "?action=splits").catch(() => ({ splits: [] }))]);
+    const [m, cd, fl, sp, jx] = await Promise.all([getJ(MULTI + "?action=all"), getJ(CD + "?action=status"), getJ(FL + "?action=status"),
+      getJ(MULTI + "?action=splits").catch(() => ({ splits: [] })),
+      fetch(JAPI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "pubList" }) }).then(r => r.json()).catch(() => ({}))]);
     if (!m.ok || !cd.ok || !fl.ok) throw new Error("Could not read all categories.");
     const items = [].concat(...Object.values(m.cats).map(c => c.items), cd.items, fl.items);
     const H = {}; TEAMS.forEach(t => H[norm(t.name)] = { t, conf: 0, wait: 0 });
     H.COMMITTEE = { t: { name: "KNPL Committee", owner: "Committee head", logo: "../assets/knpl-logo.png", committee: true }, conf: 0, wait: 0 };
     let direct = 0;
+    const J = {};   // one jersey sponsorship per team: the bigger of the sponsorship-page booking and the Team Desk Jersey-tab record
+    const addJ = (team, amt, sponsor, paid) => { const k = norm(team); if (!H[k] || k === "COMMITTEE") return false; const o = J[k];
+      if (!o || amt > o.amt || (amt === o.amt && paid && !o.paid)) J[k] = { amt, sponsor, paid: paid || (o && o.paid && o.amt >= amt) }; return true; };
     items.forEach(it => (it.sponsors || []).forEach(s => {
-      const v = (s.qty || 1) * it.rate, h = H[norm(s.team)];
+      const v = (s.qty || 1) * it.rate;
+      if (/jersey/i.test(it.name) && addJ(s.jerseyTeam || s.team, v / (s.qty || 1), s.name, !!s.confirmed)) return;
+      const h = H[norm(s.team)];
       if (h) h[s.confirmed ? "conf" : "wait"] += v; else direct += v;
     }));
+    ((jx && jx.result && jx.result.list) || []).forEach(x => addJ(x.team, Number(x.amount) || 0, x.sponsor, false));
+    Object.keys(J).forEach(k => { const v = Math.max(0, J[k].amt - JERSEY_FEE); H[k][J[k].paid ? "conf" : "wait"] += v; H[k].jersey = J[k]; });
     (sp.splits || []).forEach(x => { const a = H[norm(x.from)], b = H[norm(x.to)]; if (a && b) { a.conf -= x.amount; b.conf += x.amount; } });
-    return { H, direct, at: m.updated || Date.now() };
+    return { H, direct, J };
   }
 
   function card(h, rank) {
@@ -156,6 +171,9 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
       ${wins.length ? `<h2>🏆 Target achieved <small>Thank you for leading the way</small></h2><div class="grid">${ranked.filter(h => got(h) >= TARGET).map(h => card(h, rankOf(h))).join("")}</div>` : ""}
       <h2>🚀 On the way <small>sorted by progress</small></h2><div class="grid">${on.map(h => card(h, rankOf(h))).join("")}</div>
       <div class="legend"><span><i style="background:linear-gradient(90deg,#c9952e,#f6d37a)"></i>Confirmed</span><span><i style="background:repeating-linear-gradient(45deg,rgba(233,185,73,.45) 0 5px,rgba(233,185,73,.2) 5px 10px)"></i>Awaiting approval</span><span><i style="background:rgba(255,255,255,.55);width:2px;height:12px"></i>₹15,000 caution deposit</span></div>
+      <h2>👕 Jersey sponsorship <small>${Object.keys(d.J).length} of 16 teams have a jersey sponsor · last date 30 Dec 2026</small></h2>
+      <div class="jg">${TEAMS.slice().sort((x, y) => (d.J[norm(y.name)] ? 1 : 0) - (d.J[norm(x.name)] ? 1 : 0)).map(t => { const j = d.J[norm(t.name)]; return `<div class="jt${j ? " ok" : ""}"><img src="${t.logo}" alt=""><div><b>${esc(t.name)}</b><span>${j ? "✓ " + esc(j.sponsor || "Sponsor confirmed") : "Open"}</span></div></div>`; }).join("")}</div>
+      <p class="jn">A jersey sponsorship counts towards the team after the jersey cost of ₹4,900 (14 × ₹350); e.g. ₹7,500 adds ₹2,600.</p>
       <h2>🤝 Committee head <small>gifted to the league</small></h2><div class="grid">${card(com, 0)}</div>
       ${d.direct ? `<p style="font-size:13px;color:#d3dbec;margin:10px 2px 0">Plus <b style="color:#f6d37a">${inr(d.direct)}</b> given directly to KNPL by well-wishers. 🙏</p>` : ""}`;
     $("#upd").textContent = new Date().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
