@@ -232,11 +232,11 @@ function submit_(body) {
   rows.forEach(r => {
     if (isActive_(r) && String(r[COL['Transaction Ref / UTR']]).replace(/^'/, '').trim().toUpperCase() === ref) {
       // the same sponsor sending the same payment again (slow connection, tapped twice): hand the receipt back, never fail
-      if (mob10_(r[COL['Mobile']]) === mob10_(d.mobile)) { if (!again) again = lookup_(r[COL['Receipt No']], d.mobile); return; }
-      throw new Error('This transaction reference has already been used for receipt ' + r[COL['Receipt No']] + '. If it is your own payment, please check the reference number or WhatsApp us.');
+      if (mob10_(r[COL['Mobile']]) === mob10_(d.mobile)) { if (!again) again = String(r[COL['Receipt No']]); return; }
+      throw new Error('Thank you for your support! This payment reference is already recorded under request No. ' + r[COL['Receipt No']] + '. If it is your own payment you do not need to submit again; if not, please check the reference number or WhatsApp us.');
     }
   });
-  if (again && again.ok) { again.repeat = true; return again; }
+  if (again) return { ok: false, duplicate: true, receiptNo: again, error: 'Thank you so much for your support! \u2764\ufe0f We already have this payment recorded under request No. ' + again + ', so there is no need to submit it again. Your sponsorship request is already with us and our team will confirm it shortly.' };
 
   let total = 0;
   const lines = [];

@@ -72,6 +72,14 @@
     return { text: m, tech: false };
   }
   function showPayError(err, payload) {
+    if (err && err.duplicate) {
+      $("#payError").innerHTML = `<b>${esc(err.message)}</b><br><a href="#" class="wa-help" data-rcpt="${esc(err.duplicate)}">View my request / receipt</a>`;
+      $("#payError").classList.add("thanks");
+      const lk = $("#payError a[data-rcpt]"); lk.onclick = ev => { ev.preventDefault(); openLookup(lk.dataset.rcpt, (payload && payload.data && payload.data.mobile) || ""); };
+      try { $("#payError").scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) {}
+      return;
+    }
+    $("#payError").classList.remove("thanks");
     const f = friendlyText(err), d = (payload && payload.data) || {}, lines = cartLines();
     const msg = "KNPL-7 Sponsorship — my form did not go through, payment is done.\n" +
       "Name: " + (d.sponsorName || "") + "\nAdvertise as: " + (d.displayName || "") + "\nMobile: " + (d.mobile || "") + "\nPromoter team: " + (d.team || "") +
@@ -433,7 +441,7 @@
       } else {
         res = await fetchJson(C.API_URL, { method: "POST", body: JSON.stringify(payload) }, 1, 150000); // text/plain → no CORS preflight
       }
-      if (!res.ok) throw new Error(res.error || "Submission failed");
+      if (!res.ok) { const e = new Error(res.error || "Submission failed"); if (res.duplicate) { e.duplicate = res.receiptNo || "1"; } throw e; }
       state.result = Object.assign(res, { data: payload.data });
       showDone();
     } catch (err) {
