@@ -106,7 +106,9 @@
   function tally(teamName) {
     let conf = 0, pend = 0;
     CATS.forEach(c => (S.data[c.key] || []).forEach(it => (it.sponsors || []).forEach(s => {
-      if (s.team !== teamName) return; const v = (s.qty || 1) * it.rate; if (s.confirmed) conf += v; else pend += v;
+      const jer = /jersey/i.test(it.name);   // jersey sponsorship counts as amount − ₹4,900 (14 × ₹350), for the team whose jersey it is
+      if ((jer ? (s.jerseyTeam || s.team) : s.team) !== teamName) return;
+      const v = (s.qty || 1) * (jer ? Math.max(0, it.rate - 4900) : it.rate); if (s.confirmed) conf += v; else pend += v;
     })));
     return { conf, pend };
   }
