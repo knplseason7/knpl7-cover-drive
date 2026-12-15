@@ -27,6 +27,63 @@
   const demoRows = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY) || "[]"); } catch (_) { return []; } };
   const saveDemoRows = r => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(r)); } catch (_) {} };
 
+
+  /* ---------- resilience: a sponsor must never meet a technical error ---------- */
+  const HELP_WA = "919986218725", HELP_TEL = "99862 18725";
+  async function fetchJson(url, opt, tries, ms) {
+    let last;
+    for (let i = 0; i < tries; i++) {
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+      try {
+        const r = await fetch(url, Object.assign({}, opt || {}, { signal: ac.signal }));
+        const txt = await r.text(); clearTimeout(tm);
+        try { return JSON.parse(txt); } catch (_) { throw new Error("BADREPLY"); }
+      } catch (e) { clearTimeout(tm); last = e; if (i < tries - 1) await new Promise(r => setTimeout(r, 1000 * (i + 1))); }
+    }
+    throw last;
+  }
+  // Compress big phone photos/screenshots before upload (smaller, faster, far fewer failures). PDFs and logos are left as they are.
+  function shrinkImage(file, maxSide, quality) {
+    return new Promise(res => {
+      if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size < 700 * 1024) return res(file);
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        try {
+          const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight, 1));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(b => { URL.revokeObjectURL(url); res(b && b.size < file.size ? new File([b], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : file); }, "image/jpeg", quality);
+        } catch (_) { URL.revokeObjectURL(url); res(file); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+      img.src = url;
+    });
+  }
+  const TECH = /Drive|ID could be found|Exception|undefined|TypeError|Run setup|permission|quota|Service|Lock|script|BADREPLY|Failed to fetch|NetworkError|Load failed|abort|JSON|Unexpected|Cannot|is not/i;
+  function friendlyText(err) {
+    const m = String((err && err.message) || err || "");
+    if (/Please fill in/i.test(m) || /Missing field/i.test(m)) return { text: "Please fill in all the required details (marked *) and try again.", tech: false };
+    if (/Invalid mobile/i.test(m)) return { text: "Please check the mobile number — it needs at least 10 digits.", tech: false };
+    if (/just taken|just sponsored|closed|opens on|already been used|too large|Many sponsors|Please (go back|choose|refresh)/i.test(m) && !/Drive|ID could be found|Exception|TypeError/i.test(m)) return { text: m, tech: false };
+    if (/abort/i.test(m) || err && err.name === "AbortError") return { text: "The connection is slow, so we could not confirm your submission. It may have gone through.", tech: true };
+    if (/BADREPLY|Failed to fetch|NetworkError|Load failed|network/i.test(m)) return { text: "We could not reach the server — please check your internet connection.", tech: true };
+    if (TECH.test(m) || !m) return { text: "Something went wrong on our side while saving your sponsorship.", tech: true };
+    return { text: m, tech: false };
+  }
+  function showPayError(err, payload) {
+    const f = friendlyText(err), d = (payload && payload.data) || {}, lines = cartLines();
+    const msg = "KNPL-7 Sponsorship — my form did not go through, payment is done.\n" +
+      "Name: " + (d.sponsorName || "") + "\nAdvertise as: " + (d.displayName || "") + "\nMobile: " + (d.mobile || "") + "\nPromoter team: " + (d.team || "") +
+      "\nItems: " + lines.map(l => l.name + " x" + l.qty + (l.teams && l.teams.length ? " (" + l.teams.join(", ") + ")" : "")).join("; ") +
+      "\nAmount: " + inr(cartTotal()) + "\nUTR: " + (d.txnRef || "") + "\nPayment date: " + (d.paymentDate || "");
+    const wa = "https://wa.me/" + HELP_WA + "?text=" + encodeURIComponent(msg);
+    const safe = f.tech ? ` <b>Your payment is safe — please do not pay again.</b> Tap <b>Submit sponsorship</b> once more; if your sponsorship was already saved you will simply get your receipt.` : "";
+    $("#payError").innerHTML = `${esc(f.text)}${safe}<br><a class="wa-help" href="${wa}" target="_blank" rel="noopener">Send my details on WhatsApp</a> &nbsp;·&nbsp; <a href="tel:+${HELP_WA}">Call ${HELP_TEL}</a>`;
+    try { $("#payError").scrollIntoView({ block: "center", behavior: "smooth" }); } catch (_) {}
+    console.error(err);
+  }
+
   async function loadStatus() {
     $("#loading").hidden = false;
     try {
@@ -40,8 +97,7 @@
           });
         });
       } else {
-        const res = await fetch(C.API_URL + "?action=status&cat=" + C.CAT + "&t=" + Date.now());
-        const data = await res.json();
+        const data = await fetchJson(C.API_URL + "?action=status&cat=" + C.CAT + "&t=" + Date.now(), null, 3, 15000);
         if (!data.ok) throw new Error(data.error || "Status unavailable");
         const meta = Object.fromEntries(C.ITEMS.map(i => [i.code, i]));
         state.items = data.items.map(i => Object.assign({}, meta[i.code] || {}, i));
@@ -62,7 +118,7 @@
         if (left <= 0 || (it && it.closed)) delete state.cart[code]; else state.cart[code] = Math.min(state.cart[code], left);
       });
     } catch (err) {
-      toast("Couldn't load live slot status. Showing the tariff — availability will be checked on submit.");
+      toast("Couldn't load the live slot status. You can still continue — availability is checked when you submit.");
       console.error(err);
     }
     $("#loading").hidden = true;
@@ -288,11 +344,12 @@
 
   function bindFile(input, key, maxMb, onDone) {
     input.addEventListener("change", async () => {
-      const f = input.files[0];
+      let f = input.files[0];
       const drop = input.closest(".drop");
       if (!f) { state.files[key] = null; drop.classList.remove("has"); onDone && onDone(null); return; }
-      if (f.size > maxMb * 1024 * 1024) { toast(`File is larger than ${maxMb} MB. Please choose a smaller file.`); input.value = ""; return; }
-      state.files[key] = await readFile(f);
+      if (key !== "logo") f = await shrinkImage(f, 1800, 0.85);
+      if (f.size > maxMb * 1024 * 1024) { toast(`File is larger than ${maxMb} MB. Please choose a smaller file.`); input.value = ""; state.files[key] = null; drop.classList.remove("has"); onDone && onDone(null); return; }
+      try { state.files[key] = await readFile(f); } catch (_) { toast("Could not read that file. Please choose it again."); input.value = ""; return; }
       drop.classList.add("has");
       onDone && onDone(state.files[key]);
     });
@@ -377,15 +434,14 @@
         saveDemoRows(rows);
         res = { ok: true, receiptNo, timestamp: new Date().toISOString(), status: "Pending Verification", total: cartTotal(), items: out };
       } else {
-        const r = await fetch(C.API_URL, { method: "POST", body: JSON.stringify(payload) }); // text/plain → no CORS preflight
-        res = await r.json();
+        res = await fetchJson(C.API_URL, { method: "POST", body: JSON.stringify(payload) }, 1, 150000); // text/plain → no CORS preflight
       }
       if (!res.ok) throw new Error(res.error || "Submission failed");
       state.result = Object.assign(res, { data: payload.data });
       showDone();
     } catch (err) {
-      $("#payError").textContent = err.message || String(err);
-      if (/taken/i.test(err.message)) loadStatus();
+      showPayError(err, payload);
+      if (/taken|sponsored/i.test(String(err && err.message))) loadStatus();
     } finally {
       btn.disabled = false; btn.textContent = "Submit sponsorship";
     }
@@ -437,9 +493,10 @@
   /* ---------------------------- lookup ---------------------------- */
   async function lookup(receipt, mobile) {
     if (DEMO) throw new Error("Lookup works once the Google Sheet is connected.");
-    const r = await fetch(`${C.API_URL}?action=lookup&cat=${C.CAT}&receipt=${encodeURIComponent(receipt)}&mobile=${encodeURIComponent(mobile)}`);
-    const res = await r.json();
-    if (!res.ok) throw new Error(res.error);
+    let res;
+    try { res = await fetchJson(`${C.API_URL}?action=lookup&cat=${C.CAT}&receipt=${encodeURIComponent(receipt)}&mobile=${encodeURIComponent(mobile)}`, null, 2, 20000); }
+    catch (_) { throw new Error("We could not reach the server. Please check your internet connection and try again."); }
+    if (!res.ok) throw new Error(/Drive|ID could be found|Exception/i.test(res.error || "") ? "Something went wrong on our side. Please try again in a minute." : res.error);
     state.logoPng = res.logoData ? await toPng(res.logoData) : null;
     state.result = res;
     return res;

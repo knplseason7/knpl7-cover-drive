@@ -201,8 +201,12 @@
   async function load() {
     if (!C.API_URL) { setLive(false, "Demo mode — Google Sheet not connected"); render(); return; }
     try {
-      const r = await fetch(C.API_URL + "?action=status&t=" + Date.now());
-      const d = await r.json();
+      let d, lastErr;
+      for (let k = 0; k < 3 && !d; k++) {
+        try { const r = await fetch(C.API_URL + "?action=status&t=" + Date.now()); d = await r.json(); }
+        catch (e) { lastErr = e; await new Promise(r => setTimeout(r, 1200 * (k + 1))); }
+      }
+      if (!d) throw lastErr;
       if (!d.ok) throw new Error(d.error);
       const meta = Object.fromEntries(C.ITEMS.map(i => [i.code, i]));
       items = d.items.map(i => Object.assign({}, meta[i.code] || {}, i));

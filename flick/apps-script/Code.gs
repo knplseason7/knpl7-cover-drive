@@ -156,6 +156,13 @@ function doGet(e) {
   }
 }
 
+/* Plain-language errors for sponsors (technical details stay in the log). */
+function friendly_(err) {
+  const m = String((err && err.message) || err || '');
+  if (/lock/i.test(m) && /(timeout|obtain|time out)/i.test(m)) return 'Many sponsors are submitting right now. Please tap Submit once more in a few seconds.';
+  return m;
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -169,7 +176,8 @@ function doPost(e) {
     lock.waitLock(30000);
     return json_(submit_(body));
   } catch (err) {
-    return json_({ ok: false, error: String(err.message || err) });
+    console.error('doPost: ' + (err && err.stack || err));
+    return json_({ ok: false, error: friendly_(err) });
   } finally {
     try { lock.releaseLock(); } catch (_) {}
   }
@@ -218,7 +226,7 @@ function status_() {
 function submit_(body) {
   const d = body.data || {};
   const req = ['sponsorName', 'displayName', 'contactPerson', 'mobile', 'team', 'paymentMode', 'txnRef'];
-  req.forEach(k => { if (!String(d[k] || '').trim()) throw new Error('Missing field: ' + k); });
+  req.forEach(k => { if (!String(d[k] || '').trim()) throw new Error('Please fill in all the required details (' + k + ') and try again.'); });
   if (TEAMS.indexOf(d.team) === -1) throw new Error('Invalid promoter team');
   if (!/^[+0-9 \-]{8,16}$/.test(String(d.mobile))) throw new Error('Invalid mobile number');
   if (!Array.isArray(d.items) || !d.items.length) throw new Error('No sponsorship selected');
@@ -226,10 +234,16 @@ function submit_(body) {
   // Availability check (under lock) + duplicate UTR check
   const rows = rows_();
   const ref = String(d.txnRef).trim().toUpperCase();
+  const mob10_ = s => String(s || '').replace(/\D/g, '').slice(-10);
+  let again = null;
   rows.forEach(r => {
-    if (isActive_(r) && String(r[COL['Transaction Ref / UTR']]).replace(/^'/, '').trim().toUpperCase() === ref)
-      throw new Error('This transaction reference has already been used for receipt ' + r[COL['Receipt No']] + '.');
+    if (isActive_(r) && String(r[COL['Transaction Ref / UTR']]).replace(/^'/, '').trim().toUpperCase() === ref) {
+      // the same sponsor sending the same payment again (slow connection, tapped twice): hand the receipt back, never fail
+      if (mob10_(r[COL['Mobile']]) === mob10_(d.mobile)) { if (!again) again = lookup_(r[COL['Receipt No']], d.mobile); return; }
+      throw new Error('This transaction reference has already been used for receipt ' + r[COL['Receipt No']] + '. If it is your own payment, please check the reference number or WhatsApp us.');
+    }
   });
+  if (again && again.ok) { again.repeat = true; return again; }
 
   let total = 0;
   const lines = [];
@@ -362,7 +376,7 @@ function lookup_(receipt, mobile) {
 function saveFile_(folder, f, name) {
   if (!f || !f.data) return null;
   const bytes = Utilities.base64Decode(String(f.data).split(',').pop());
-  if (bytes.length > SETTINGS.MAX_FILE_BYTES) throw new Error('File too large: ' + f.name);
+  if (bytes.length > SETTINGS.MAX_FILE_BYTES) throw new Error('The file "' + f.name + '" is too large (maximum ' + Math.round(SETTINGS.MAX_FILE_BYTES / 1048576) + ' MB). Please choose a smaller file.');
   const ext = (String(f.name || '').match(/\.[a-z0-9]+$/i) || [''])[0];
   try {
     const target = folder || uploadFolder_();
