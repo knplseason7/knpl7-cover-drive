@@ -74,6 +74,8 @@
     ].map(p => p.catch(() => {}));
     await Promise.all(jobs);
     S.loaded = true; S.failed = !Object.keys(S.data).length;
+    const cq = (qs.get("cat") || "").toUpperCase();   // ?team=N&cat=SD opens that category straight away (links from the Sponsorship Log)
+    if (cq && !S.catJumped && S.team && catOf(cq) && S.data[cq] && S.screen === "welcome") { S.catJumped = true; S.cat = cq; go("items"); return; }
     if (["choose", "items", "welcome"].includes(S.screen)) render();
   }
   /* ---------- players (for "I'm a player" and "who invited you?") ---------- */

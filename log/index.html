@@ -65,6 +65,19 @@ h2 small{font:500 12.5px Poppins,sans-serif;color:var(--muted)}
 .jt b{display:block;font-size:12.5px;line-height:1.25}.jt span{font-size:11.5px;color:var(--muted)}
 .jt.ok{border:1px solid rgba(127,201,107,.6);background:linear-gradient(150deg,rgba(127,201,107,.16),rgba(10,20,42,.85))}.jt.ok img{opacity:1}.jt.ok span{color:var(--ok);font-weight:600}
 .jn{font-size:11.5px;color:var(--muted);margin:8px 2px 0}
+.pick{margin-top:16px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid rgba(233,185,73,.55);border-radius:14px;padding:10px 14px}
+.pick label{font:700 15px var(--serif);color:var(--gold2);white-space:nowrap}
+.pick select{flex:1;min-width:0;font:600 15px Poppins,sans-serif;color:#fff;background:#0b1a33;border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.grid.one{grid-template-columns:1fr;margin-top:10px}.tip{font-size:12.5px;color:#d3dbec;margin:8px 2px 0;line-height:1.5}.tip .ml{color:var(--gold2)}
+.avail{display:flex;flex-direction:column;gap:8px}
+.avail details{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;overflow:hidden}
+.avail summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 14px}
+.avail summary::-webkit-details-marker{display:none}
+.avail summary b{font:700 16px var(--serif);color:var(--c);white-space:nowrap}.avail summary span{flex:1;font-size:12px;color:#c9d2e6}
+.avail summary i{font-style:normal;font-size:22px;color:var(--c);transition:transform .2s}.avail details[open] summary i{transform:rotate(90deg)}
+.its{display:flex;flex-direction:column;padding:0 10px 10px}
+.it{display:flex;align-items:center;gap:10px;padding:9px 8px;border-top:1px dotted rgba(255,255,255,.14);color:#fff;text-decoration:none;border-radius:8px}
+.it:hover{background:rgba(255,255,255,.06)}.it .in{flex:1;font-size:13.5px}.it .il{font-size:11.5px;color:var(--muted);white-space:nowrap}.it b{font:700 14px var(--serif);color:var(--c);min-width:70px;text-align:right}
 .share{margin-top:22px;background:var(--card);border:1px solid rgba(233,185,73,.5);border-radius:18px;padding:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .share p{margin:0;flex:1 1 300px;font-size:14px;line-height:1.5}.share p .ml{display:block;color:var(--gold2);font-size:13px}
 .foot{margin-top:22px;text-align:center;font-size:12px;color:var(--muted);line-height:1.7}
@@ -103,7 +116,10 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
   const inr = n => "₹" + Math.round(n).toLocaleString("en-IN");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const $ = s => document.querySelector(s);
-  const qs = new URLSearchParams(location.search), ME = +qs.get("team") || 0;
+  const qs = new URLSearchParams(location.search); let ME = Math.min(16, Math.max(0, +qs.get("team") || 0)), LAST = null;
+  const BASE = location.origin + location.pathname.replace(/log\/?(index\.html)?$/, "");
+  const CATS = [["AM", "Annadanam Mithra", "#7fc96b", "Feed the game · give even one unit"], ["SD", "Straight Drive", "#35c4b5", "Every-match honours"],
+    ["FL", "The Flick", "#f08a3c", "Own a match, a breakfast or an award"], ["PB", "The KNPL Poster Boy", "#a98bff", "On every screen"], ["CD", "Cover Drive", "#e9b949", "Premium & legacy"]];
   const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("on"), 2600); };
   const getJ = u => fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now()).then(r => r.json());
 
@@ -113,6 +129,7 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
       fetch(JAPI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "pubList" }) }).then(r => r.json()).catch(() => ({}))]);
     if (!m.ok || !cd.ok || !fl.ok) throw new Error("Could not read all categories.");
     const items = [].concat(...Object.values(m.cats).map(c => c.items), cd.items, fl.items);
+    const byCat = { AM: (m.cats.AM || {}).items || [], SD: (m.cats.SD || {}).items || [], PB: (m.cats.PB || {}).items || [], FL: fl.items, CD: cd.items };
     const H = {}; TEAMS.forEach(t => H[norm(t.name)] = { t, conf: 0, wait: 0 });
     H.COMMITTEE = { t: { name: "KNPL Committee", owner: "Committee head", logo: "../assets/knpl-logo.png", committee: true }, conf: 0, wait: 0 };
     let direct = 0;
@@ -128,7 +145,7 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
     ((jx && jx.result && jx.result.list) || []).forEach(x => addJ(x.team, Number(x.amount) || 0, x.sponsor, false));
     Object.keys(J).forEach(k => { const v = Math.max(0, J[k].amt - JERSEY_FEE); H[k][J[k].paid ? "conf" : "wait"] += v; H[k].jersey = J[k]; });
     (sp.splits || []).forEach(x => { const a = H[norm(x.from)], b = H[norm(x.to)]; if (a && b) { a.conf -= x.amount; b.conf += x.amount; } });
-    return { H, direct, J };
+    return { H, direct, J, byCat };
   }
 
   function card(h, rank) {
@@ -145,11 +162,22 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
       <div class="nm">${esc(t.name)}${badge}</div><div class="ow">${esc(t.owner)}</div>
       <div class="bar"><i style="width:${cpc}%"></i><i class="w" style="width:${pc - cpc}%"></i>${win ? "" : "<em></em>"}</div>
       <div class="st">${line}</div>
-      ${me && !win ? `<div class="go"><a class="btn sm" href="../?team=${t.no}">🙏 Sponsor for ${esc(t.name)}</a></div>` : ""}
+      ${me ? `<div class="go"><button class="btn sm" data-share="${t.no}">📤 Share on WhatsApp</button><a class="btn soft sm" href="${BASE}?team=${t.no}">🙏 Sponsor now</a></div>` : ""}
     </div>`;
   }
 
+  function teamMsg(no) {
+    const t = TEAMS[no - 1];
+    return `🏏 KNPL Season 7 · Sponsorship\n👉 ${BASE}?team=${no}\n\nനമസ്കാരം! KNPL Season 7-ൽ *${t.name}* ടീമിനെ പിന്തുണയ്ക്കാമോ? ₹32 മുതൽ ₹50,000 വരെയുള്ള വിവിധ Sponsorship-കൾ ലഭ്യമാണ്. 2 മിനിറ്റ് മതി. 🙏\n\n📊 ടീമിന്റെ Live നില: ${location.origin + location.pathname}?team=${no}`;
+  }
+  async function share(txt) {
+    if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e.name === "AbortError") return; } }
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("[data-share]"); if (b) share(teamMsg(+b.dataset.share)); });
   function render(d) {
+    if (!d) return; LAST = d;
+    const openK = [...document.querySelectorAll(".avail details[open]")].map(x => x.dataset.k), y = window.scrollY;
     const all = TEAMS.map(t => d.H[norm(t.name)]), com = d.H.COMMITTEE;
     const got = h => h.conf + h.wait;
     const total = all.reduce((a, h) => a + got(h), 0) + got(com) + d.direct;
@@ -167,7 +195,13 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
         <div><b>${wins.length}<small style="font-size:.55em;color:#d3dbec"> / 16</small></b><span>teams reached ₹50,000 🏆</span></div>
         <div><b>${inr(toGo)}</b><span>still to go for all 16 teams to reach the target</span></div>
       </div>
-      ${meH ? `<h2>Your team</h2><div class="grid">${card(meH, rankOf(meH))}</div>` : ""}
+      <div class="pick"><label for="tsel">Your team</label><select id="tsel"><option value="0">Choose your team…</option>${TEAMS.map(t => `<option value="${t.no}"${t.no === ME ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></div>
+      ${meH ? `<div class="grid one">${card(meH, rankOf(meH))}</div><p class="tip">Share your team’s link: every sponsorship through it counts for ${esc(meH.t.name)}. <span class="ml">ഈ link വഴിയുള്ള Sponsorship ടീമിന്റെ ലക്ഷ്യത്തിലേക്ക് ചേരും.</span></p>` : `<p class="tip">Choose your team to get your team’s WhatsApp message and link. <span class="ml">ടീം തിരഞ്ഞെടുക്കൂ, ടീമിന്റെ link ലഭിക്കും.</span></p>`}
+      <h2>🎯 Available sponsorships <small>live · tap a category</small></h2>
+      <div class="avail">${CATS.map(([k, nm, col, what], i) => { const open = (d.byCat[k] || []).filter(it => !it.closed && it.slots - it.taken > 0).sort((a, b) => a.rate - b.rate);
+        if (!open.length) return "";
+        return `<details data-k="${k}" style="--c:${col}"><summary><b>${nm}</b><span>${esc(what)} · ${open.length} open · from ${inr(open[0].rate)}</span><i>›</i></summary>
+          <div class="its">${open.map(it => { const left = it.slots - it.taken; return `<a class="it" href="${BASE}?${ME ? "team=" + ME + "&" : ""}cat=${k}"><span class="in">${esc(it.name.replace(/^KNPL-7\s+|^KNPL\s+/i, ""))}</span><span class="il">${left > 1 ? left + " left" : "last one"}</span><b>${inr(it.rate)}</b></a>`; }).join("")}</div></details>`; }).join("")}</div>
       ${wins.length ? `<h2>🏆 Target achieved <small>Thank you for leading the way</small></h2><div class="grid">${ranked.filter(h => got(h) >= TARGET).map(h => card(h, rankOf(h))).join("")}</div>` : ""}
       <h2>🚀 On the way <small>sorted by progress</small></h2><div class="grid">${on.map(h => card(h, rankOf(h))).join("")}</div>
       <div class="legend"><span><i style="background:linear-gradient(90deg,#c9952e,#f6d37a)"></i>Confirmed</span><span><i style="background:repeating-linear-gradient(45deg,rgba(233,185,73,.45) 0 5px,rgba(233,185,73,.2) 5px 10px)"></i>Awaiting approval</span><span><i style="background:rgba(255,255,255,.55);width:2px;height:12px"></i>₹15,000 caution deposit</span></div>
@@ -177,19 +211,22 @@ Committee head allowance goes to the <b>SAHAYOG</b> fund. Organised by ONE · KN
       <h2>🤝 Committee head <small>gifted to the league</small></h2><div class="grid">${card(com, 0)}</div>
       ${d.direct ? `<p style="font-size:13px;color:#d3dbec;margin:10px 2px 0">Plus <b style="color:#f6d37a">${inr(d.direct)}</b> given directly to KNPL by well-wishers. 🙏</p>` : ""}`;
     $("#upd").textContent = new Date().toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-    if (ME) { $("#bring").href = "../?team=" + ME; $("#bring").textContent = "🙏 Sponsor for " + TEAMS[ME - 1].name; }
-    if (meH) setTimeout(() => document.getElementById("t" + ME).scrollIntoView({ behavior: "smooth", block: "center" }), 200);
+    $("#bring").href = BASE + (ME ? "?team=" + ME : ""); $("#bring").textContent = ME ? "🙏 Sponsor for " + TEAMS[ME - 1].name : "🏏 Get your team link";
+    openK.forEach(k => { const x = document.querySelector(`.avail details[data-k="${k}"]`); if (x) x.open = true; }); window.scrollTo(0, y);
+    $("#tsel").addEventListener("change", e => { ME = +e.target.value || 0; const u = new URLSearchParams(location.search); if (ME) u.set("team", ME); else u.delete("team");
+      history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "")); render(LAST); });
   }
 
   $("#shareLog").addEventListener("click", async () => {
-    const url = location.origin + location.pathname + (ME ? "?team=" + ME : "");
+    if (ME) return share(teamMsg(ME));
+    const url = location.origin + location.pathname;
     const txt = `🏏 KNPL Season 7 · Sponsorship Log\n👉 ${url}\n\nഓരോ ടീമും എത്ര അടുത്തെത്തി എന്ന് ഇവിടെ live ആയി കാണാം. നമ്മുടെ ടീമിന് ഒരു Sponsor-നെ കൂടി കൊണ്ടുവരാം! 💪\n\nMaking the impossible a reality. 🙏`;
-    if (navigator.share) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e.name === "AbortError") return; } }
-    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+    share(txt);
   });
 
   const run = () => load().then(render).catch(e => { if (!$(".tc")) $("#app").innerHTML = `<div class="load">Could not read the sponsorships just now. <button class="btn sm" onclick="location.reload()">Try again</button></div>`; });
-  run(); setInterval(run, 120000);
+  run(); setInterval(() => { if (!document.hidden) run(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) run(); });
 })();
 </script>
 </body></html>
