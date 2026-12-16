@@ -382,17 +382,13 @@
     $("#payTotal").textContent = inr(total);
     const note = ("KNPL7 " + (state.details ? state.details.displayName : "")).slice(0, 40);
     const uri = upiUri(total, note);
-    $("#upiLink").href = uri;
-    $("#upiLink").textContent = "Pay " + inr(total) + " with UPI app";
-    if (!state.showStaticQr && window.KNPLQR) {
-      $("#qrBox").innerHTML = window.KNPLQR.svg(uri, "M");
-      $("#qrHint").textContent = "The amount " + inr(total) + " is filled in for you.";
-      $("#toggleQr").textContent = "Use the brochure QR instead";
-    } else {
-      $("#qrBox").innerHTML = `<img src="assets/upi-qr.png" alt="UPI QR code for ONE">`;
-      $("#qrHint").textContent = "Enter the amount " + inr(total) + " in your UPI app.";
-      $("#toggleQr").textContent = C.PAYMENT.dynamicUpi ? "Use a QR with the amount filled in" : "";
-    }
+    // Official ONE QR + UPI ID only: "open UPI app" links from a web page are treated by UPI apps as unverified
+    // merchant payments and are often stopped with "limit exceeded", so that button is not offered.
+    $("#upiLink").style.display = "none"; $("#toggleQr").style.display = "none"; void uri;
+    $("#qrBox").innerHTML = `<img src="assets/upi-qr.png" alt="UPI QR code for ONE">`;
+    $("#qrHint").innerHTML = "Scan, or copy the UPI ID <b>" + esc(C.PAYMENT.upiId) + "</b> into GPay / PhonePe (Pay UPI ID), and pay <b>" + inr(total) + "</b>. The name shown should be ONE." +
+      ' <button type="button" class="copy" data-copy="' + esc(C.PAYMENT.upiId) + '">Copy UPI ID</button> <button type="button" class="copy" data-copy="' + Math.round(total) + '">Copy amount</button>' +
+      ' <a class="copy mobile-only" href="assets/upi-qr.png" download="ONE-KNPL7-UPI-QR.png">Save QR</a>';
     const P = C.PAYMENT;
     $("#bankList").innerHTML = [["Bank", P.bank], ["A/c name", P.accountName], ["A/c no", P.accountNo], ["IFSC", P.ifsc], ["Branch", P.branch], ["UPI ID", P.upiId]]
       .map(([k, v]) => `<dt>${k}</dt><dd><span>${esc(v)}</span>${/A\/c no|IFSC|UPI/.test(k) ? `<button type="button" class="copy" data-copy="${esc(v)}">Copy</button>` : ""}</dd>`).join("");

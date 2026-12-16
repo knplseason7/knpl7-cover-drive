@@ -334,20 +334,27 @@
   function readFile(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: file.name, type: file.type, size: file.size, data: r.result }); r.onerror = rej; r.readAsDataURL(file); }); }
 
   /* ---------- 5. pay ---------- */
-  function upiUri(amount) {
-    const e = encodeURIComponent;
-    return `upi://pay?pa=${PAY.upi}&pn=${e(PAY.upiName)}&mc=${PAY.mc}&am=${amount.toFixed(2)}&cu=INR&tn=${e(("KNPL7 " + S.me.name).slice(0, 40))}`;
-  }
+  /* Pay to ONE's official UPI QR / UPI ID (no "open UPI app" button: UPI apps treat such web-page payment links as
+   * unverified merchant payments and often stop them with "limit exceeded", so the sponsor scans or types the ID). */
   function vPay() {
-    const tot = cartTotal(), lines = cartLines(), phone = isPhone(), uri = upiUri(tot);
-    const qr = window.KNPLQR ? window.KNPLQR.svg(uri, "M") : `<img src="assets/upi-qr.png" alt="UPI QR">`;
+    const tot = cartTotal(), lines = cartLines(), phone = isPhone(), amt = String(Math.round(tot));
     const sum = lines.map(l => `${esc(l.name)}${l.qty > 1 ? " × " + l.qty : ""}`).join(" · ");
+    const cp = (v, label, done) => `<button type="button" class="cpy" data-copy="${esc(v)}" data-done="${esc(done)}">${label}</button>`;
     $("#stage").innerHTML = `<section class="scr"><div class="pay">
-      <div class="paybox" id="paybox"><span class="sub" style="margin:0">Your gift to KNPL Season 7</span><div class="amt">${inr(tot)}</div>
+      <div class="paybox" id="paybox"><span class="sub" style="margin:0">Your gift to KNPL Season 7</span>
+        <div class="amtrow"><div class="amt">${inr(tot)}</div>${cp(amt, "Copy amount", "Amount copied ✓ · തുക copy ചെയ്തു")}</div>
         <div class="sumline">${sum}</div>
-        ${phone ? `<a class="btn main" href="${uri}">Pay ${inr(tot)} in any UPI app</a><button class="linkish" data-act="qr">${S.showQr ? "Hide" : "Show"} QR · bank details</button>` : `<span class="sub" style="margin:0">Scan with GPay, PhonePe, Paytm or any UPI app</span>`}
-        ${!phone || S.showQr ? `<div class="qr">${qr}</div>` : ""}
-        <dl class="bank"><dt>A/c name</dt><dd>${PAY.name}</dd><dt>A/c no</dt><dd>${PAY.acno}</dd><dt>IFSC</dt><dd>${PAY.ifsc} · ${PAY.branch}</dd><dt>UPI ID</dt><dd>${PAY.upi}</dd></dl>
+        <div class="qrrow"><div class="qr"><img src="assets/upi-qr.png" alt="UPI QR code of ONE (Organization For Namboodiris Evolution)"></div>
+          <div class="qrside"><div class="payto">Pay to <b>ONE</b>${phone ? "" : " (Organization For Namboodiris Evolution)"} · Canara Bank</div>
+            <div class="upirow"><span class="upiid">${PAY.upi}</span>${cp(PAY.upi, "Copy UPI ID", "UPI ID copied ✓ · UPI ID copy ചെയ്തു")}</div>
+            ${phone ? `<a class="btn soft small" href="assets/upi-qr.png" download="ONE-KNPL7-UPI-QR.png">⬇ Save QR</a>` : ""}</div></div>
+        <ol class="howpay">
+          ${phone ? `<li><b>Copy UPI ID</b> → GPay / PhonePe → <b>Pay UPI ID</b> → paste. Or <b>Save QR</b> → <b>Scan</b> → pick it from gallery.</li>`
+          : `<li><b>Scan the QR</b> with GPay, PhonePe, Paytm or any UPI app.</li>`}
+          <li>Enter <b>${inr(tot)}</b> and pay. The name shown should be <b>ONE</b>.<span class="ml">UPI ID copy ചെയ്ത് (അല്ലെങ്കിൽ QR scan ചെയ്ത്) ${inr(tot)} pay ചെയ്യുക.</span></li>
+        </ol>
+        <details class="bankd"${phone ? "" : " open"}><summary>Bank transfer (NEFT / IMPS)</summary>
+          <dl class="bank"><dt>A/c name</dt><dd>${PAY.name}</dd><dt>A/c no</dt><dd>${PAY.acno} ${cp(PAY.acno, "Copy", "Account number copied ✓")}</dd><dt>IFSC</dt><dd>${PAY.ifsc} ${cp(PAY.ifsc, "Copy", "IFSC copied ✓")}</dd><dt>Branch</dt><dd>${PAY.bank}, ${PAY.branch}</dd></dl></details>
       </div>
       <form class="form" id="fPay" novalidate style="align-content:center">
         <div class="hide-sm"><h2 class="h2" style="font-size:clamp(18px,3vw,24px)">After paying, tell us the reference</h2><p class="sub" style="margin:0">It is shown in your UPI app after payment (12-digit UTR / UPI Ref No).</p></div>
@@ -355,16 +362,15 @@
         <div class="two keep"><label class="f">Paid by <select name="mode">${["UPI", "Bank transfer", "Cash to team coordinator", "Cheque"].map(m => `<option ${S.pay.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
           <label class="file"><input type="file" name="proof" accept="image/*,application/pdf"><span>📎 <b>Screenshot</b> <em style="color:var(--muted)">(optional)</em> <span id="proofName">${S.files.proof ? esc(S.files.proof.name) : ""}</span></span></label></div>
         <p class="err" id="pErr"></p></form></div></section>`;
-    if (phone && S.showQr) $("#paybox").classList.add("showbank");
     const f = $("#fPay");
     const relabel = () => { const m = f.mode.value; $("#refL").firstChild.textContent = { "UPI": "After paying, type the UPI reference (UTR) ", "Bank transfer": "Bank reference (UTR) ", "Cash to team coordinator": "Name of the coordinator who received it ", "Cheque": "Cheque no. & bank " }[m]; };
     f.mode.addEventListener("change", () => { S.pay.mode = f.mode.value; relabel(); }); relabel();
     f.ref.addEventListener("input", () => { S.pay.ref = f.ref.value; f.ref.classList.remove("bad"); });
     f.proof.addEventListener("change", async () => { const file = f.proof.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast("Please choose a file smaller than 5 MB."); return; } S.files.proof = await readFile(file); $("#proofName").textContent = "· " + file.name; });
     f.addEventListener("submit", e => { e.preventDefault(); submit(); });
-    guide("T", phone ? "Tap <b>Pay</b>, finish in your UPI app, then come back and type the <b>reference number</b>." :
-      "Scan the QR (the amount is filled in) or use the bank details. Then type the <b>reference number</b> here. That's how we match your gift.",
-      phone ? "" : "പണം ONE-ന്റെ ഔദ്യോഗിക അക്കൗണ്ടിലേക്കാണ് (Organization For Namboodiris Evolution).",
+    guide("T", phone ? "Copy the <b>UPI ID</b> (or save the QR), pay <b>" + inr(tot) + "</b> in your UPI app, then come back and type the <b>reference number</b>." :
+      "Scan the QR and pay <b>" + inr(tot) + "</b>, or use the bank details. Then type the <b>reference number</b> here. That's how we match your gift.",
+      "പണം ONE-ന്റെ ഔദ്യോഗിക അക്കൗണ്ടിലേക്കാണ് (Organization For Namboodiris Evolution).",
       `<button class="btn main" data-act="submit" id="subBtn">I have paid · Confirm 🙏</button>`);
   }
   async function submit() {
@@ -561,7 +567,6 @@
       else if (act === "details") go("details");
       else if (act === "topay") toPay();
       else if (act === "submit") submit();
-      else if (act === "qr") { S.showQr = !S.showQr; vPay(); }
       else if (act === "again") { S.result = null; S.cat = null; go("choose"); }
       else if (act === "allrange") { S.useRange = false; render(); }
       return;

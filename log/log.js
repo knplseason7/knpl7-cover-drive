@@ -299,12 +299,11 @@
   function dmy(iso) { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? +m[3] + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1] : String(iso || ""); }
   function payView(no, code, S, s, depBox) {
     const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10), modes = S.modes || ["UPI", "Bank transfer", "Cash"];
-    const upi = `upi://pay?pa=${encodeURIComponent(PAY.upi)}&pn=${encodeURIComponent(PAY.upiName)}&am=${s.amount}&cu=INR&tn=${encodeURIComponent("KNPL7 deposit " + TEAMS[no - 1].name).slice(0, 80)}`;
     return { title: `Pay ${inr(s.amount)}<small>Sponsorship caution deposit · ${esc(TEAMS[no - 1].name)}</small>`, body: `
       <p class="note">1. Pay to the official ONE account.<span class="ml">ONE അക്കൗണ്ടിലേക്ക് പണമടയ്ക്കുക.</span></p>
-      ${isPhone() ? `<a class="btn full" href="${upi}">Pay ${inr(s.amount)} with a UPI app</a>` : ""}
       <div class="paybox"><img src="../assets/upi-qr.png" alt="UPI QR"><dl><dt>Name</dt><dd>${esc(PAY.name)}</dd><dt>UPI</dt><dd>${PAY.upi}</dd><dt>A/c</dt><dd>${PAY.acno}</dd><dt>IFSC</dt><dd>${PAY.ifsc}</dd><dt>Bank</dt><dd>${esc(PAY.bank)}</dd></dl></div>
-      <div class="row" style="margin-top:8px"><button class="btn soft sm" data-copy="${PAY.upi}">Copy UPI ID</button><button class="btn soft sm" data-copy="${PAY.acno}">Copy A/c no.</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn soft sm" data-copy="${PAY.upi}">Copy UPI ID</button><button class="btn soft sm" data-copy="${PAY.acno}">Copy A/c no.</button><button class="btn soft sm" data-copy="${s.amount}">Copy amount</button></div>
+      <p class="note" style="margin-top:6px">Scan the QR, or paste the UPI ID in GPay / PhonePe (Pay UPI ID), and enter ${inr(s.amount)}.<span class="ml">QR scan ചെയ്യുക, അല്ലെങ്കിൽ UPI ID paste ചെയ്ത് ${inr(s.amount)} നൽകുക.</span></p>
       <p class="note" style="margin-top:14px">2. Attach the payment receipt. The committee checks it and your receipt is ready on the Team Desk.<span class="ml">Receipt ചേർക്കുക. കമ്മിറ്റി പരിശോധിച്ച് Approve ചെയ്യും.</span></p>
       <label class="fld">Paid on<input type="date" id="pDate" max="${today}" value="${today}"></label>
       <label class="fld">Mode<select id="pMode">${modes.map(m => `<option>${esc(m)}</option>`).join("")}</select></label>
