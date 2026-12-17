@@ -170,7 +170,7 @@
       <div class="acts">
         ${a("deposit", "💰", "Sponsorship caution deposit", "Pay an instalment or attach a payment receipt", own, "O")}
         ${a("received", "📋", "Sponsorships received", `${h.list.filter(x => x.v > 0).length} entries · sponsor-wise details`, own, "O")}
-        ${a("event", "📘", "Event brochure · presented by " + esc(t.name), "English & മലയാളം · share with well-wishers", mem, "P")}
+        ${a("event", "📘", "Event brochure · from " + esc(t.name), "On behalf of KNPL & ONE · English & മലയാളം", mem, "P")}
         ${a("avail", "🎯", "Available sponsorships", "Filter by price · brochure & rates poster", mem, "P")}
         ${a("link", "🔗", "My team link & WhatsApp", "Ready message with the rates poster", mem, "P")}
       </div>
@@ -202,10 +202,10 @@
   function eventView(no) {
     const t = TEAMS[no - 1], fn = l => "KNPL-7 Event Brochure - " + t.name + (l === "ml" ? " (Malayalam)" : " (English)") + ".pdf";
     const msg = l => (l === "ml"
-      ? `🏏 *KNPL Season 7* · 2027 ഫെബ്രുവരി 11–14 · അങ്കമാലി\n📘 Event Brochure: ${EVENT(no, "ml")}\n\n*${t.name}* അവതരിപ്പിക്കുന്നു. KNPL-7 ഒരുക്കുന്നതെല്ലാം ഈ brochure-ൽ കാണാം. ചെറുതോ വലുതോ, നിങ്ങളുടെ പിന്തുണ ഞങ്ങൾക്ക് ശക്തിയാണ് 🙏`
-      : `🏏 *KNPL Season 7* · 11–14 Feb 2027 · Angamaly\n📘 Event Brochure: ${EVENT(no, "en")}\n\nPresented by *${t.name}*. See everything KNPL-7 brings to the game. Your support, big or small, makes the impossible a reality 🙏`);
-    return { title: `Event brochure<small>Presented by ${esc(t.name)}</small>`, body: `
-      <div class="th"><img src="${t.logo}" alt=""><div><h2>KNPL-7 Event Brochure</h2><p>Presented by <b>${esc(t.name)}</b> · with your squad</p></div></div>
+      ? `🏏 *KNPL Season 7* · 2027 ഫെബ്രുവരി 11–14 · അങ്കമാലി\n📘 Event Brochure: ${EVENT(no, "ml")}\n\nKNPL-നും ONE-നും വേണ്ടി *${t.name}* സമർപ്പിക്കുന്നു. KNPL-7 ഒരുക്കുന്നതെല്ലാം ഈ brochure-ൽ കാണാം. ചെറുതോ വലുതോ, നിങ്ങളുടെ പിന്തുണ വിനയപൂർവം അഭ്യർത്ഥിക്കുന്നു 🙏`
+      : `🏏 *KNPL Season 7* · 11–14 Feb 2027 · Angamaly\n📘 Event Brochure: ${EVENT(no, "en")}\n\nSubmitted by *${t.name}* on behalf of KNPL and ONE. See everything KNPL-7 brings to the game. We humbly request your support; big or small, it makes the impossible a reality 🙏`);
+    return { title: `Event brochure<small>Submitted by ${esc(t.name)} on behalf of KNPL & ONE</small>`, body: `
+      <div class="th"><img src="${t.logo}" alt=""><div><h2>KNPL-7 Event Brochure</h2><p>Submitted by <b>${esc(t.name)}</b> on behalf of KNPL &amp; ONE, requesting support</p></div></div>
       <a href="${EVENT(no, "en")}" target="_blank" rel="noopener"><img src="${BASE}brochures/event/cover_${CODES[no - 1]}.jpg" alt="Brochure cover" style="display:block;width:62%;max-width:240px;margin:6px auto 12px;border-radius:10px;box-shadow:0 8px 22px #0007"></a>
       <p class="note">Three colourful pages: the tournament, what KNPL-7 brings to the game, and your team with player photos. No rates inside, so it is easy to share with anyone.<span class="ml">ടൂർണമെന്റ്, KNPL-7 ഒരുക്കുന്നത്, നിങ്ങളുടെ ടീം (കളിക്കാരുടെ ഫോട്ടോ സഹിതം) - മൂന്ന് പേജ്. Rates ഇല്ല, ആർക്കും അയയ്ക്കാം.</span></p>
       <div class="row" style="margin-top:10px">
