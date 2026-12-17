@@ -12,6 +12,8 @@
   const BASE = location.origin + location.pathname.replace(/log\/?(index\.html)?$/, "");
   const POSTERS = { ml: BASE + "brochures/KNPL-7_Sponsorship_Rates_Malayalam.jpg", en: BASE + "brochures/KNPL-7_Sponsorship_Rates_English.jpg" };
   const BROCHURE = BASE + "brochures/KNPL-7_Sponsorship_Brochure_All_Categories.pdf";
+  const CODES = ["DOC", "AYW", "SON", "MIM", "KLU", "KUY", "JOJ", "KOK", "KOP", "KOD", "MAM", "PAP", "GAG", "VAV", "GOK", "VOV"];   // same order as TEAMS
+  const EVENT = (no, l) => BASE + "brochures/event/KNPL-7_Event_Brochure_" + CODES[no - 1] + "_" + (l === "ml" ? "Malayalam" : "English") + ".pdf";
   const PAY = { name: "ONE (Organization For Namboodiris Evolution)", bank: "Canara Bank · Pattikkad", acno: "120040460298", ifsc: "CNRB0007457", upi: "339980003460298@cnrb", upiName: "ONE ORGANIZATION FOR NAMBOODIRIS EVOLUT" };
   const CATS = { AM: ["Annadanam Mithra", "#7fc96b"], SD: ["Straight Drive", "#35c4b5"], FL: ["The Flick", "#f08a3c"], PB: ["Poster Boy", "#a98bff"], CD: ["Cover Drive", "#e9b949"] };
   const TEAMS = [["Devils Of Chitrakoot", "Balamurali E"], ["Ayodhya Warriors", "Deepu M"], ["Spartans Of Nalanda", "Dileep Mampally"], ["Mighty Mithilas", "Hareesh Govind"],
@@ -168,6 +170,7 @@
       <div class="acts">
         ${a("deposit", "💰", "Sponsorship caution deposit", "Pay an instalment or attach a payment receipt", own, "O")}
         ${a("received", "📋", "Sponsorships received", `${h.list.filter(x => x.v > 0).length} entries · sponsor-wise details`, own, "O")}
+        ${a("event", "📘", "Event brochure · presented by " + esc(t.name), "English & മലയാളം · share with well-wishers", mem, "P")}
         ${a("avail", "🎯", "Available sponsorships", "Filter by price · brochure & rates poster", mem, "P")}
         ${a("link", "🔗", "My team link & WhatsApp", "Ready message with the rates poster", mem, "P")}
       </div>
@@ -191,9 +194,26 @@
   function act(k, no) {
     if (k === "login") return showLogin(true);
     if (k === "avail") return pushView(availView(no));
+    if (k === "event") return pushView(eventView(no));
     if (k === "link") return pushView(linkView(no));
     if (k === "received") return pushView(receivedView(no));
     if (k === "deposit") return pushView(depositView(no));
+  }
+  function eventView(no) {
+    const t = TEAMS[no - 1], fn = l => "KNPL-7 Event Brochure - " + t.name + (l === "ml" ? " (Malayalam)" : " (English)") + ".pdf";
+    const msg = l => (l === "ml"
+      ? `🏏 *KNPL Season 7* · 2027 ഫെബ്രുവരി 11–14 · അങ്കമാലി\n📘 Event Brochure: ${EVENT(no, "ml")}\n\n*${t.name}* അവതരിപ്പിക്കുന്നു. KNPL-7 ഒരുക്കുന്നതെല്ലാം ഈ brochure-ൽ കാണാം. ചെറുതോ വലുതോ, നിങ്ങളുടെ പിന്തുണ ഞങ്ങൾക്ക് ശക്തിയാണ് 🙏`
+      : `🏏 *KNPL Season 7* · 11–14 Feb 2027 · Angamaly\n📘 Event Brochure: ${EVENT(no, "en")}\n\nPresented by *${t.name}*. See everything KNPL-7 brings to the game. Your support, big or small, makes the impossible a reality 🙏`);
+    return { title: `Event brochure<small>Presented by ${esc(t.name)}</small>`, body: `
+      <div class="th"><img src="${t.logo}" alt=""><div><h2>KNPL-7 Event Brochure</h2><p>Presented by <b>${esc(t.name)}</b> · with your squad</p></div></div>
+      <a href="${EVENT(no, "en")}" target="_blank" rel="noopener"><img src="${BASE}brochures/event/cover_${CODES[no - 1]}.jpg" alt="Brochure cover" style="display:block;width:62%;max-width:240px;margin:6px auto 12px;border-radius:10px;box-shadow:0 8px 22px #0007"></a>
+      <p class="note">Three colourful pages: the tournament, what KNPL-7 brings to the game, and your team with player photos. No rates inside, so it is easy to share with anyone.<span class="ml">ടൂർണമെന്റ്, KNPL-7 ഒരുക്കുന്നത്, നിങ്ങളുടെ ടീം (കളിക്കാരുടെ ഫോട്ടോ സഹിതം) - മൂന്ന് പേജ്. Rates ഇല്ല, ആർക്കും അയയ്ക്കാം.</span></p>
+      <div class="row" style="margin-top:10px">
+        <a class="btn sm" href="${EVENT(no, "en")}" download="${esc(fn("en"))}">⬇ English (PDF)</a>
+        <a class="btn sm" href="${EVENT(no, "ml")}" download="${esc(fn("ml"))}">⬇ മലയാളം (PDF)</a></div>
+      <div class="row" style="margin-top:10px">
+        <a class="btn soft sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg("en"))}">💬 WhatsApp · English</a>
+        <a class="btn soft sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg("ml"))}">💬 WhatsApp · മലയാളം</a></div>` };
   }
   function availView(no) {
     const t = TEAMS[no - 1];
