@@ -13,7 +13,8 @@
   const POSTERS = { ml: BASE + "brochures/KNPL-7_Sponsorship_Rates_Malayalam.jpg", en: BASE + "brochures/KNPL-7_Sponsorship_Rates_English.jpg" };
   const BROCHURE = BASE + "brochures/KNPL-7_Sponsorship_Brochure_All_Categories.pdf";
   const CODES = ["DOC", "AYW", "SON", "MIM", "KLU", "KUY", "JOJ", "KOK", "KOP", "KOD", "MAM", "PAP", "GAG", "VAV", "GOK", "VOV"];   // same order as TEAMS
-  const EVENT = (no, l) => BASE + "brochures/event/KNPL-7_Event_Brochure_" + CODES[no - 1] + "_" + (l === "ml" ? "Malayalam" : "English") + ".pdf";
+  const EVENT = l => BASE + "brochures/event/KNPL-7_Event_Brochure_" + (l === "ml" ? "Malayalam" : "English") + ".pdf";
+  let TLOGO = [];
   const PAY = { name: "ONE (Organization For Namboodiris Evolution)", bank: "Canara Bank · Pattikkad", acno: "120040460298", ifsc: "CNRB0007457", upi: "339980003460298@cnrb", upiName: "ONE ORGANIZATION FOR NAMBOODIRIS EVOLUT" };
   const CATS = { AM: ["Annadanam Mithra", "#7fc96b"], SD: ["Straight Drive", "#35c4b5"], FL: ["The Flick", "#f08a3c"], PB: ["Poster Boy", "#a98bff"], CD: ["Cover Drive", "#e9b949"] };
   const TEAMS = [["Devils Of Chitrakoot", "Balamurali E"], ["Ayodhya Warriors", "Deepu M"], ["Spartans Of Nalanda", "Dileep Mampally"], ["Mighty Mithilas", "Hareesh Govind"],
@@ -42,6 +43,7 @@
   async function loadPlayers() {
     try {
       const d = await getJ("https://knplseason7.github.io/knpl7/auction/k7squads.json");
+      TLOGO = d.teams.map(t => t.hd ? "../../knpl7/auction/" + t.hd : "");
       PL = d.teams.flatMap((t, i) => t.pl.map(x => ({ id: x[0], n: (d.p[x[0]] || {}).n || x[0], t: i + 1, r: x[1] })));
     } catch (e) {
       const d = await getJ(BASE + "hub/squads.json"); PL = d.pl.map(x => ({ id: x[0], n: x[1], t: x[2], r: x[3] }));
@@ -170,7 +172,7 @@
       <div class="acts">
         ${a("deposit", "💰", "Sponsorship caution deposit", "Pay an instalment or attach a payment receipt", own, "O")}
         ${a("received", "📋", "Sponsorships received", `${h.list.filter(x => x.v > 0).length} entries · sponsor-wise details`, own, "O")}
-        ${a("event", "📘", "Event brochure · from " + esc(t.name), "On behalf of KNPL & ONE · English & മലയാളം", mem, "P")}
+        ${a("event", "📘", "My event brochure", "With your photo & number · English & മലയാളം", mem, "P")}
         ${a("avail", "🎯", "Available sponsorships", "Filter by price · brochure & rates poster", mem, "P")}
         ${a("link", "🔗", "My team link & WhatsApp", "Ready message with the rates poster", mem, "P")}
       </div>
@@ -200,20 +202,104 @@
     if (k === "deposit") return pushView(depositView(no));
   }
   function eventView(no) {
-    const t = TEAMS[no - 1], fn = l => "KNPL-7 Event Brochure - " + t.name + (l === "ml" ? " (Malayalam)" : " (English)") + ".pdf";
-    const msg = l => (l === "ml"
-      ? `🏏 *KNPL Season 7* · 2027 ഫെബ്രുവരി 11–14 · അങ്കമാലി\n📘 Event Brochure: ${EVENT(no, "ml")}\n\nKNPL-നും ONE-നും വേണ്ടി *${t.name}* സമർപ്പിക്കുന്നു. KNPL-7 ഒരുക്കുന്നതെല്ലാം ഈ brochure-ൽ കാണാം. ചെറുതോ വലുതോ, നിങ്ങളുടെ പിന്തുണ വിനയപൂർവം അഭ്യർത്ഥിക്കുന്നു 🙏`
-      : `🏏 *KNPL Season 7* · 11–14 Feb 2027 · Angamaly\n📘 Event Brochure: ${EVENT(no, "en")}\n\nSubmitted by *${t.name}* on behalf of KNPL and ONE. See everything KNPL-7 brings to the game. We humbly request your support; big or small, it makes the impossible a reality 🙏`);
-    return { title: `Event brochure<small>Submitted by ${esc(t.name)} on behalf of KNPL & ONE</small>`, body: `
-      <div class="th"><img src="${t.logo}" alt=""><div><h2>KNPL-7 Event Brochure</h2><p>Submitted by <b>${esc(t.name)}</b> on behalf of KNPL &amp; ONE, requesting support</p></div></div>
-      <a href="${EVENT(no, "en")}" target="_blank" rel="noopener"><img src="${BASE}brochures/event/cover_${CODES[no - 1]}.jpg" alt="Brochure cover" style="display:block;width:62%;max-width:240px;margin:6px auto 12px;border-radius:10px;box-shadow:0 8px 22px #0007"></a>
-      <p class="note">Three colourful pages: the tournament, what KNPL-7 brings to the game, and your team with player photos. No rates inside, so it is easy to share with anyone.<span class="ml">ടൂർണമെന്റ്, KNPL-7 ഒരുക്കുന്നത്, നിങ്ങളുടെ ടീം (കളിക്കാരുടെ ഫോട്ടോ സഹിതം) - മൂന്ന് പേജ്. Rates ഇല്ല, ആർക്കും അയയ്ക്കാം.</span></p>
-      <div class="row" style="margin-top:10px">
-        <a class="btn sm" href="${EVENT(no, "en")}" download="${esc(fn("en"))}">⬇ English (PDF)</a>
-        <a class="btn sm" href="${EVENT(no, "ml")}" download="${esc(fn("ml"))}">⬇ മലയാളം (PDF)</a></div>
-      <div class="row" style="margin-top:10px">
-        <a class="btn soft sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg("en"))}">💬 WhatsApp · English</a>
-        <a class="btn soft sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg("ml"))}">💬 WhatsApp · മലയാളം</a></div>` };
+    const t = TEAMS[no - 1], own = ME && ME.r === "O";
+    return { title: `Event brochure<small>From ${esc(t.name)} · on behalf of KNPL & ONE</small>`, body: `
+      <div class="th"><img src="${t.logo}" alt=""><div><h2>KNPL-7 Event Brochure</h2><p>Your own copy, with <b>your photo, name and number</b> on the last page, requesting support on behalf of KNPL &amp; ONE.</p></div></div>
+      <img src="${BASE}brochures/event/cover.jpg" alt="Brochure cover" style="display:block;width:46%;max-width:180px;margin:6px auto 12px;border-radius:10px;box-shadow:0 8px 22px #0007">
+      <p class="note">6 pages: the tournament · what KNPL-7 brings · SAHAYOG &amp; FARMRISE · the 16 teams · our partners · <b>your personal request</b>.<span class="ml">ടൂർണമെന്റ്, KNPL-7 ഒരുക്കുന്നത്, SAHAYOG &amp; FARMRISE, 16 ടീമുകൾ, പങ്കാളികൾ, പിന്നെ നിങ്ങളുടെ ഫോട്ടോയും പേരും നമ്പറും സഹിതം ഒരു വ്യക്തിപരമായ അഭ്യർത്ഥന.</span></p>
+      <label class="fld">Name on the brochure<input id="ebN" value="${esc(ME ? ME.n : "")}" maxlength="40"></label>
+      <label class="fld">Your WhatsApp number (printed on the brochure)<input id="ebP" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx" value="${esc(ls.get("knpl_eb_ph") || "")}"></label>
+      <p class="err" id="ebE"></p>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-eb="en">⬇ Make my brochure · English</button><button class="btn sm" data-eb="ml">⬇ Make my brochure · മലയാളം</button></div>
+      <div id="ebOut"></div>`,
+      setup(el) {
+        el.querySelectorAll("[data-eb]").forEach(b => b.addEventListener("click", async () => {
+          const L = b.dataset.eb, name = el.querySelector("#ebN").value.trim(), ph = el.querySelector("#ebP").value.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, ""), err = el.querySelector("#ebE"), out = el.querySelector("#ebOut");
+          err.textContent = "";
+          if (!name) { err.textContent = "Please type your name."; return; }
+          if (!/^[6-9]\d{9}$/.test(ph)) { err.textContent = "Please type your 10-digit mobile number."; return; }
+          ls.set("knpl_eb_ph", ph);
+          const old = b.textContent; b.disabled = true; b.textContent = "Making your brochure…";
+          try {
+            const bytes = await makeBrochure(no, L, name, ph, own);
+            const fn = "KNPL-7 Brochure - " + name + (L === "ml" ? " (Malayalam)" : " (English)") + ".pdf";
+            const blob = new Blob([bytes], { type: "application/pdf" }), url = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
+            const file = new File([blob], fn, { type: "application/pdf" }), link = BASE + "?team=" + no + "&by=" + ME.id;
+            const txt = L === "ml" ? `🙏 നമസ്കാരം! KNPL Season 7-ന് (2027 ഫെബ്രുവരി 11–14, അങ്കമാലി) KNPL-നും ONE-നും വേണ്ടി നിങ്ങളുടെ പിന്തുണ അഭ്യർത്ഥിക്കുന്നു. Brochure കൂടെ. എന്റെ link വഴി പിന്തുണയ്ക്കാം: ${link}`
+              : `🙏 Namaskaram! On behalf of KNPL and ONE, I request your support for KNPL Season 7 (11–14 Feb 2027, Angamaly). Brochure attached. Support through my link: ${link}`;
+            const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+            out.innerHTML = `<p class="note">✓ Saved: <b>${esc(fn)}</b>. Send it with your link to well-wishers.</p><div class="row">
+              ${canShare ? `<button class="btn sm" id="ebS">📤 Share the PDF</button>` : ""}<a class="btn soft sm" href="${url}" download="${esc(fn)}">⬇ Download again</a>
+              <a class="btn soft sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">💬 WhatsApp message with my link</a></div>`;
+            const sb = out.querySelector("#ebS"); if (sb) sb.addEventListener("click", () => navigator.share({ files: [file], text: txt }).catch(() => {}));
+          } catch (e) { err.textContent = (e && e.message) || "Could not make the brochure. Please try again."; }
+          finally { b.disabled = false; b.textContent = old; }
+        }));
+      } };
+  }
+  /* ---------- personal brochure: pages 1-5 are a ready PDF; page 6 (the person's request) is drawn here and added ---------- */
+  const loadScript = src => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error("Could not load " + src)); document.head.appendChild(sc); });
+  const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  function wrap(g, text, maxW) {
+    const out = []; let line = "";
+    text.split(" ").forEach(w => { const tryL = line ? line + " " + w : w; if (g.measureText(tryL).width > maxW && line) { out.push(line); line = w; } else line = tryL; });
+    if (line) out.push(line); return out;
+  }
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  async function personalPage(no, L, name, ph, own, id) {
+    const t = TEAMS[no - 1], ml = L === "ml", W = 1240, H = 1754, S = 1.5, F = ml ? 'Poppins, "Noto Sans Malayalam", sans-serif' : "Poppins, sans-serif";
+    await Promise.all(["400", "600", "700"].flatMap(w => [document.fonts.load(w + ' 40px Poppins'), document.fonts.load(w + ' 40px "Noto Sans Malayalam"', "നമസ്കാരം")])).catch(() => {});
+    const [ph1, lg, kn, one] = await Promise.all([loadImg("../../knpl7/spa/p/" + id + ".jpg"), loadImg(TLOGO[no - 1] || t.logo), loadImg("../assets/knpl-logo.png"), loadImg("../assets/one-logo.png")]);
+    const c = document.createElement("canvas"); c.width = W * S; c.height = H * S; const g = c.getContext("2d"); g.scale(S, S);
+    let gr = g.createLinearGradient(0, 0, W * .4, H); gr.addColorStop(0, "#0b1240"); gr.addColorStop(.6, "#22145a"); gr.addColorStop(1, "#0b1a3a"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    [[1100, 160, 520, "rgba(255,61,127,.35)"], [80, 760, 520, "rgba(46,196,182,.28)"], [1150, 1350, 560, "rgba(255,159,28,.25)"]].forEach(([x, y, r, col]) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(0, 0, W, H); });
+    const circ = (im, x, y, d, bg) => { g.save(); g.beginPath(); g.arc(x, y, d / 2, 0, 7); g.closePath(); if (bg) { g.fillStyle = bg; g.fill(); } g.clip(); if (im) { const k = Math.max(d / im.width, d / im.height) * (bg ? .94 : 1), w = im.width * k, h = im.height * k; g.drawImage(im, x - w / 2, y - h / (bg ? 2 : 2.6) , w, h); } g.restore(); };
+    const ctr = (txt, y, font, col) => { g.font = font; g.fillStyle = col; g.textAlign = "center"; g.fillText(txt, W / 2, y); };
+    // header
+    circ(kn, 140, 120, 120, "#fff");
+    g.textAlign = "left"; g.font = "700 26px Poppins"; g.fillStyle = "#ffd166"; g.fillText("KERALA NAMBOODIRIS PREMIER LEAGUE", 225, 112);
+    g.font = "500 22px Poppins"; g.fillStyle = "#cfd6ff"; g.fillText("SEASON 7 · 11–14 FEB 2027 · ANGAMALY", 225, 150);
+    ctr(ml ? "ഒരു വ്യക്തിപരമായ അഭ്യർത്ഥന" : "A personal request", 290, `700 ${ml ? 58 : 66}px ${F}`, "#fff");
+    // photo with ring
+    const py = 555, pd = 380; gr = g.createLinearGradient(W / 2 - pd / 2, py - pd / 2, W / 2 + pd / 2, py + pd / 2); gr.addColorStop(0, "#ffd166"); gr.addColorStop(.5, "#ff3d7f"); gr.addColorStop(1, "#7b5cff");
+    g.beginPath(); g.arc(W / 2, py, pd / 2 + 14, 0, 7); g.fillStyle = gr; g.fill(); circ(ph1 || kn, W / 2, py, pd, ph1 ? null : "#fff");
+    ctr(name, 840, `700 ${name.length > 22 ? 54 : 64}px ${F}`, "#fff");
+    // team line with logo
+    const role = (own ? "Owner" : "Player") + " · " + t.name; g.font = "600 32px Poppins"; const tw = g.measureText(role).width, lx = W / 2 - (tw + 84) / 2;
+    circ(lg, lx + 34, 910, 72, "#fff"); g.textAlign = "left"; g.fillStyle = "#ffd166"; g.fillText(role, lx + 84, 922);
+    // phone pill
+    const pt = "📞  +91 " + ph.slice(0, 5) + " " + ph.slice(5); g.font = "700 34px Poppins"; const pw = g.measureText(pt).width + 60;
+    rrect(g, W / 2 - pw / 2, 970, pw, 66, 33); gr = g.createLinearGradient(W / 2 - pw / 2, 0, W / 2 + pw / 2, 0); gr.addColorStop(0, "#ff3d7f"); gr.addColorStop(1, "#ff9f1c"); g.fillStyle = gr; g.fill();
+    ctr(pt, 1015, "700 34px Poppins", "#fff");
+    // white card: message + QR
+    const cy = 1090, ch = 470; rrect(g, 70, cy, W - 140, ch, 34); g.fillStyle = "#fff"; g.fill();
+    const msg = ml ? `നമസ്കാരം! ഞാൻ ${name}, KNPL Season 7-ൽ ${t.name} ${own ? "ടീമിന്റെ Owner ആണ്" : "ടീമിനുവേണ്ടി കളിക്കുന്നു"}. KNPL-നും ONE-നും വേണ്ടി, ഈ സീസണിലേക്ക് നിങ്ങളുടെ പിന്തുണ ഞാൻ വിനയപൂർവം അഭ്യർത്ഥിക്കുന്നു. ചെറുതോ വലുതോ, ഓരോ സംഭാവനയും കളിക്കും, ഏറ്റവും ആവശ്യമുള്ളവർക്കായുള്ള SAHAYOG, FARMRISE എന്നിവയ്ക്കും ഉപകരിക്കും.`
+      : `Namaskaram! I am ${name}, ${own ? "owner of" : "playing for"} ${t.name} in KNPL Season 7. On behalf of KNPL and ONE, I humbly request your support for this season. Every contribution, big or small, goes into the game and into SAHAYOG and FARMRISE for those who need it most.`;
+    g.font = `500 ${ml ? 27 : 28}px ${F}`; g.fillStyle = "#23284a"; g.textAlign = "left";
+    const lines = wrap(g, msg, 700), lh = ml ? 46 : 44; lines.forEach((ln, i) => g.fillText(ln, 115, cy + 70 + i * lh));
+    const oy = cy + 70 + lines.length * lh + 14;
+    g.font = `700 ${ml ? 26 : 27}px ${F}`; g.fillStyle = "#e0306f";
+    wrap(g, ml ? "₹32 മുതൽ ₹50,000 വരെയുള്ള Sponsorship-കൾ online-ൽ ലഭ്യമാണ്." : "Sponsorships from ₹32 to ₹50,000 are open online.", 700).forEach((ln, i) => g.fillText(ln, 115, oy + i * 40));
+    // QR
+    const qx = 880, qy = cy + 50, qs = 270, m = window.KNPLQR ? KNPLQR.matrix(BASE + "?team=" + no + "&by=" + id, "M") : null;
+    if (m) { const n = m.length, cell = qs / n; g.fillStyle = "#000"; m.forEach((row, r) => row.forEach((on, cI) => { if (on) g.fillRect(qx + cI * cell, qy + r * cell, cell + .5, cell + .5); })); }
+    g.textAlign = "center"; g.fillStyle = "#2b1d6b"; { const cap = ml ? "Scan ചെയ്ത് പിന്തുണയ്ക്കൂ" : "Scan to support"; let fs = 24; do { g.font = `700 ${fs}px ${F}`; fs--; } while (g.measureText(cap).width > qs + 20 && fs > 14); g.fillText(cap, qx + qs / 2, qy + qs + 46); }
+    g.font = "500 18px Poppins"; g.fillStyle = "#6b7194"; g.fillText(t.name, qx + qs / 2, qy + qs + 76);
+    // sign-off
+    g.textAlign = "left"; g.font = `500 30px ${F}`; g.fillStyle = "#cfd6ff"; g.fillText(ml ? "നന്ദിയോടെ," : "With gratitude,", 90, 1640);
+    g.font = `700 36px ${F}`; g.fillStyle = "#fff"; g.fillText(name, 90, 1690);
+    circ(one, W - 300, 1655, 70, "#fff"); circ(kn, W - 210, 1655, 70, "#fff");
+    g.textAlign = "right"; g.font = "500 16px Poppins"; g.fillStyle = "#aab3e6"; g.fillText("Organised by ONE · Reg. No. 238/IV/24", W - 90, 1725);
+    return new Promise(res => c.toBlob(b => b.arrayBuffer().then(res), "image/jpeg", .86));
+  }
+  async function makeBrochure(no, L, name, ph, own) {
+    await Promise.all([loadScript("../poster-boy/js/vendor/pdf-lib.min.js"), loadScript("../hub/qr.js")]);
+    const [base, img] = await Promise.all([fetch(EVENT(L)).then(r => { if (!r.ok) throw new Error("Could not fetch the brochure. Please check the internet."); return r.arrayBuffer(); }), personalPage(no, L, name, ph, own, ME.id)]);
+    const doc = await PDFLib.PDFDocument.load(base), jpg = await doc.embedJpg(img), pg = doc.addPage([595.28, 841.89]);
+    pg.drawImage(jpg, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    doc.setTitle("KNPL-7 Event Brochure · " + name); doc.setAuthor("KNPL & ONE");
+    return doc.save();
   }
   function availView(no) {
     const t = TEAMS[no - 1];
