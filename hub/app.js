@@ -360,28 +360,52 @@
         <div class="hide-sm"><h2 class="h2" style="font-size:clamp(18px,3vw,24px)">After paying, tell us the reference</h2><p class="sub" style="margin:0">It is shown in your UPI app after payment (12-digit UTR / UPI Ref No).</p></div>
         <label class="f" id="refL">After paying, type the UPI reference (UTR) <input name="ref" required maxlength="60" autocomplete="off" value="${esc(S.pay.ref)}" placeholder="12-digit number from your UPI app"></label>
         <div class="two keep"><label class="f">Paid by <select name="mode">${["UPI", "Bank transfer", "Cash to team coordinator", "Cheque"].map(m => `<option ${S.pay.mode === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
-          <label class="file"><input type="file" name="proof" accept="image/*,application/pdf"><span>📎 <b>Screenshot</b> <em style="color:var(--muted)">(optional)</em> <span id="proofName">${S.files.proof ? esc(S.files.proof.name) : ""}</span></span></label></div>
+          <label class="file"><input type="file" name="proof" accept="image/*,application/pdf"><span>📎 <b>Screenshot</b> <em style="color:var(--muted)">(optional · fills the UTR)</em> <span id="proofName">${S.files.proof ? esc(S.files.proof.name) : ""}</span></span></label></div>
+        <p class="ocr-msg" id="ocrMsg" hidden></p>
         <p class="err" id="pErr"></p></form></div></section>`;
     const f = $("#fPay");
     const relabel = () => { const m = f.mode.value, cash = /^cash/i.test(m); f.ref.required = !cash; f.ref.placeholder = cash ? "No transaction ID needed for cash" : "12-digit number from your UPI app"; f.ref.classList.remove("bad"); $("#refL").firstChild.textContent = { "UPI": "After paying, type the UPI reference (UTR) ", "Bank transfer": "Bank reference (UTR) ", "Cash to team coordinator": "Coordinator who received the cash (optional) ", "Cheque": "Cheque no. & bank " }[m]; };
     f.mode.addEventListener("change", () => { S.pay.mode = f.mode.value; relabel(); }); relabel();
     f.ref.addEventListener("input", () => { S.pay.ref = f.ref.value; f.ref.classList.remove("bad"); });
-    f.proof.addEventListener("change", async () => { const file = f.proof.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast("Please choose a file smaller than 5 MB."); return; } S.files.proof = await readFile(file); $("#proofName").textContent = "· " + file.name; });
+    f.proof.addEventListener("change", async () => { const file = f.proof.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast("Please choose a file smaller than 5 MB."); return; } S.files.proof = await readFile(file); $("#proofName").textContent = "· " + file.name; ocrFill(file, f, relabel, tot); });
     f.addEventListener("submit", e => { e.preventDefault(); submit(); });
     guide("T", phone ? "Copy the <b>UPI ID</b> (or save the QR), pay <b>" + inr(tot) + "</b> in your UPI app, then come back and type the <b>reference number</b>." :
       "Scan the QR and pay <b>" + inr(tot) + "</b>, or use the bank details. Then type the <b>reference number</b> here. That's how we match your gift.",
       "പണം ONE-ന്റെ ഔദ്യോഗിക അക്കൗണ്ടിലേക്കാണ് (Organization For Namboodiris Evolution).",
       `<button class="btn main" data-act="submit" id="subBtn">I have paid · Confirm 🙏</button>`);
   }
+  /* read the payment screenshot (same reader as the Team Desk) and fill the UTR, mode and date */
+  const OCR = { state: "", tok: null };
+  async function ocrFill(file, f, relabel, due) {
+    const box = $("#ocrMsg"); if (!box) return;
+    const show = (cls, txt) => { box.hidden = false; box.className = "ocr-msg " + cls; box.textContent = txt; };
+    OCR.state = ""; OCR.tok = null;
+    if (!window.KNPLOCR || /^cash/i.test(f.mode.value)) { box.hidden = true; return; }
+    const tok = {}; OCR.state = "reading"; OCR.tok = tok; show("busy", "🔍 Reading your screenshot… / Screenshot വായിക്കുന്നു…");
+    const r = await KNPLOCR.read(file);
+    if (OCR.tok !== tok || !document.body.contains(box)) return;
+    OCR.state = "done";
+    if (!r.ok) return show("muted", "Could not read the screenshot. Please type the UTR. / UTR ടൈപ്പ് ചെയ്യുക.");
+    if (!r.utr) return show("bad", "⚠ No transaction number found. Please type the UTR from your UPI app. / UTR ടൈപ്പ് ചെയ്യുക.");
+    const got = ["UTR " + r.utr];
+    if (r.mode === "UPI" || r.mode === "Bank transfer") { f.mode.value = r.mode; S.pay.mode = r.mode; relabel(); got.push(r.mode); }
+    f.ref.value = r.utr; S.pay.ref = r.utr; f.ref.classList.remove("bad");
+    const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    if (r.date && r.date <= today) { S.pay.date = r.date; got.push(r.date.split("-").reverse().join("-")); }
+    let msg = "✔ Filled from your screenshot – please check: " + got.join(" · "), warn = false;
+    if (r.amount && due && Math.abs(r.amount - due) >= 1) { warn = true; msg += "\nScreenshot shows " + inr(r.amount) + ", your total is " + inr(due) + ". Please check."; }
+    show(warn ? "warn" : "good", msg);
+  }
   async function submit() {
     const f = $("#fPay"), ref = f.ref.value.trim();
+    if (OCR.state === "reading") { $("#pErr").textContent = "Please wait – your screenshot is still being read."; return; }
     const cash = /^cash/i.test(f.mode.value);   // cash to the team coordinator: no transaction ID needed
     if (!cash && ref.length < 4) { f.ref.classList.add("bad"); $("#pErr").textContent = "Please type the payment reference so we can match your gift."; f.ref.focus(); return; }
     const c = catOf(S.cat), lines = cartLines(), btn = $("#subBtn");
     const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
     const payload = { action: "submit", cat: c.cat || undefined,
       data: { sponsorName: S.me.name, displayName: S.me.name, contactPerson: S.me.name, mobile: S.me.mobile, email: S.me.email, city: "", social: "",
-        team: S.me.team, paymentMode: f.mode.value, txnRef: cash ? "CASH" + (ref ? " – " + ref : "") + " #" + Date.now().toString(36).toUpperCase() : ref, paymentDate: today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
+        team: S.me.team, paymentMode: f.mode.value, txnRef: cash ? "CASH" + (ref ? " – " + ref : "") + " #" + Date.now().toString(36).toUpperCase() : ref, paymentDate: S.pay.date || today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
         items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : { code: l.code, qty: l.qty }) },
       files: { logo: S.files.logo, leaflet: null, proof: S.files.proof } };
     btn.disabled = true; btn.textContent = "Sending your gift…"; $("#pErr").textContent = "";
@@ -390,7 +414,7 @@
       if (!r.ok) throw new Error(r.error || "Something went wrong. Please try again.");
       S.result = Object.assign(r, { cat: c.key, total: r.total || cartTotal() });
       track("submit", { cat: c.key, receipt: r.receiptNo, amount: S.result.total, mobile: S.me.mobile });
-      S.cart = {}; S.jersey = []; S.files.proof = null; S.pay.ref = "";
+      S.cart = {}; S.jersey = []; S.files.proof = null; S.pay.ref = ""; S.pay.date = ""; OCR.state = ""; OCR.tok = null;
       go("thanks"); load();
     } catch (err) {
       $("#pErr").textContent = err.message || String(err);

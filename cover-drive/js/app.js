@@ -396,8 +396,34 @@
     if (!d.value) d.value = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   }
 
+
+  /* ---------- read the payment screenshot (same reader as the Team Desk) and fill the UTR, mode and date ---------- */
+  const OCR = { state: "", tok: null };
+  async function ocrFill(file) {
+    const box = $("#ocrMsg"), modeSel = $("[name=paymentMode]");
+    const show = (cls, txt) => { box.hidden = false; box.className = "ocr-msg " + cls; box.textContent = txt; };
+    OCR.state = ""; OCR.tok = null;
+    if (!file || !window.KNPLOCR || /^cash/i.test(modeSel.value)) { box.hidden = true; return; }
+    const tok = {}; OCR.state = "reading"; OCR.tok = tok; show("busy", "🔍 Reading your screenshot… / Screenshot വായിക്കുന്നു…");
+    const r = await KNPLOCR.read(file);
+    if (OCR.tok !== tok) return;
+    OCR.state = "done";
+    if (!r.ok) return show("muted", "The screenshot could not be read automatically. Please type the UTR. / സ്വയം വായിക്കാനായില്ല, UTR ടൈപ്പ് ചെയ്യുക.");
+    if (!r.utr) return show("bad", "⚠ No transaction number found in this screenshot. Please type the UTR from your UPI app. / Transaction Number കാണുന്നില്ല, UTR ടൈപ്പ് ചെയ്യുക.");
+    const got = [];
+    if (r.mode) { const want = r.mode === "UPI" ? "UPI" : [...modeSel.options].map(o => o.value).find(v => /^bank/i.test(v)); if (want && modeSel.value !== want) { modeSel.value = want; modeSel.dispatchEvent(new Event("change", { bubbles: true })); } got.push(r.mode); }
+    const inp = $("[name=txnRef]"); inp.value = r.utr; inp.classList.remove("invalid"); inp.dispatchEvent(new Event("input", { bubbles: true })); got.unshift("UTR " + r.utr);
+    const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10), d = $("[name=paymentDate]");
+    if (r.date && r.date <= today) { d.value = r.date; got.push(r.date.split("-").reverse().join("-")); }
+    let msg = "✔ Filled from your screenshot – please check: " + got.join(" · "), warn = false;
+    const due = cartTotal();
+    if (r.amount && due && Math.abs(r.amount - due) >= 1) { warn = true; msg += "\nThe screenshot shows " + inr(r.amount) + ", but your total is " + inr(due) + ". Please check. / Screenshot-ലെ തുക " + inr(r.amount) + ", ആകെ " + inr(due) + "."; }
+    show(warn ? "warn" : "good", msg);
+  }
+
   async function submitAll() {
     const btn = $("#submitBtn");
+    if (OCR.state === "reading") { $("#payError").textContent = "Please wait – your screenshot is still being read."; return; }
     const pay = Object.fromEntries(new FormData($("#payForm")));
     delete pay.proof; delete pay.agree;
     if (/^cash/i.test(pay.paymentMode || "")) pay.txnRef = "CASH" + (String(pay.txnRef || "").trim() ? " – " + String(pay.txnRef).trim() : "") + " #" + Date.now().toString(36).toUpperCase();   // cash: no transaction ID; a unique note so it is never mistaken for a duplicate
@@ -553,6 +579,7 @@
     });
     bindFile($("[name=leaflet]"), "leaflet", C.MAX_LEAFLET_MB, f => $("#leafletName").textContent = f ? f.name : "");
     bindFile($("[name=proof]"), "proof", C.MAX_PROOF_MB, f => $("#proofName").textContent = f ? f.name : "");
+    $("[name=proof]").addEventListener("change", e => ocrFill(e.target.files[0]));
 
     $("[name=paymentMode]").addEventListener("change", e => {
       const v = e.target.value, inp = $("[name=txnRef]");
@@ -577,7 +604,7 @@
     $("#dlReceipt").addEventListener("click", () => { if (approved()) window.KNPLReceipt.download(posterData()); });
     $("#dlPoster").addEventListener("click", () => { if (approved()) downloadPoster(); });
     const restart = () => {
-      state.result = null; $("#payForm").reset(); $("#proofName").textContent = ""; state.files.proof = null;
+      state.result = null; $("#payForm").reset(); $("#proofName").textContent = ""; state.files.proof = null; OCR.tok = null; OCR.state = ""; $("#ocrMsg").hidden = true;
       go(1);
     };
     ["#newSponsor", "#pendNew", "#rejBack"].forEach(id => $(id).addEventListener("click", restart));
