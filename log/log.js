@@ -411,20 +411,42 @@
       <div class="row" style="margin-top:8px"><button class="btn soft sm" data-copy="${PAY.upi}">Copy UPI ID</button><button class="btn soft sm" data-copy="${PAY.acno}">Copy A/c no.</button><button class="btn soft sm" data-copy="${s.amount}">Copy amount</button></div>
       <p class="note" style="margin-top:6px">Scan the QR, or paste the UPI ID in GPay / PhonePe (Pay UPI ID), and enter ${inr(s.amount)}.<span class="ml">QR scan ചെയ്യുക, അല്ലെങ്കിൽ UPI ID paste ചെയ്ത് ${inr(s.amount)} നൽകുക.</span></p>
       <p class="note" style="margin-top:14px">2. Attach the payment receipt. The committee checks it and your receipt is ready on the Team Desk.<span class="ml">Receipt ചേർക്കുക. കമ്മിറ്റി പരിശോധിച്ച് Approve ചെയ്യും.</span></p>
+      <label class="fld">Receipt / screenshot (JPG, PNG or PDF)<input type="file" id="pFile" accept="image/*,application/pdf"></label>
+      <p class="note" style="margin:-4px 0 6px">Upload first – the transaction number and date are filled in for you.<span class="ml">ആദ്യം Upload ചെയ്യുക – Transaction Number-ഉം തീയതിയും സ്വയം പൂരിപ്പിക്കും.</span></p>
+      <div class="ocr" id="pOcr" hidden></div>
       <label class="fld">Paid on<input type="date" id="pDate" max="${today}" value="${today}"></label>
       <label class="fld">Mode<select id="pMode">${modes.map(m => `<option>${esc(m)}</option>`).join("")}</select></label>
       <label class="fld" id="pUtrL"><span>UTR / reference number</span><input id="pUtr" inputmode="numeric" placeholder="e.g. 6123 4567 8901"></label>
       <label class="fld">Paid by (name)<input id="pPayer" value="${esc((S.owner && S.owner.name) || (ME && ME.n) || "")}"></label>
-      <label class="fld">Receipt / screenshot (JPG, PNG or PDF)<input type="file" id="pFile" accept="image/*,application/pdf"></label>
       <p class="err" id="pErr"></p><button class="btn full" id="pGo">Submit receipt</button>`,
       setup(el) {
         const isCash = m => /cash/i.test(m) || m === modes[2];   // cash to the coordinator: no transaction ID needed
         const relabel = () => { const c = isCash(el.querySelector("#pMode").value); el.querySelector("#pUtrL span").textContent = c ? "Coordinator who received the cash (optional)" : "UTR / reference number";
           const i = el.querySelector("#pUtr"); i.placeholder = c ? "No transaction ID needed for cash" : "e.g. 6123 4567 8901"; i.inputMode = c ? "text" : "numeric"; };
         el.querySelector("#pMode").addEventListener("change", relabel); relabel();
+        /* read the receipt in the browser (same reader as the Team Desk) and fill the transaction number, date and mode */
+        let ocr = null; const box = el.querySelector("#pOcr");
+        const show = (cls, txt) => { box.hidden = false; box.className = "ocr " + cls; box.textContent = txt; };
+        el.querySelector("#pFile").addEventListener("change", async e => {
+          const f = e.target.files[0]; if (!f) { ocr = null; box.hidden = true; return; }
+          if (isCash(el.querySelector("#pMode").value) || !window.KNPLOCR) { ocr = null; box.hidden = true; return; }
+          const tok = {}; ocr = { state: "reading", tok }; show("busy", "🔍 Reading your receipt… / Receipt വായിക്കുന്നു…");
+          const r = await KNPLOCR.read(f);
+          if (!ocr || ocr.tok !== tok) return;
+          if (!r.ok) { ocr = { state: "fail" }; return show("muted", "The receipt could not be read automatically. Please type the details. / Receipt സ്വയം വായിക്കാനായില്ല, വിവരങ്ങൾ ടൈപ്പ് ചെയ്യുക."); }
+          ocr = { state: "done", r };
+          if (!r.utr) return show("bad", "⚠ No transaction number found in this receipt. Please type the UTR, or upload a screenshot that clearly shows the UPI Transaction ID / UTR. / Transaction Number കാണുന്നില്ല – ടൈപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ UTR വ്യക്തമായി കാണുന്ന Screenshot Upload ചെയ്യുക.");
+          const got = []; el.querySelector("#pUtr").value = r.utr; got.push("Txn " + r.utr);
+          if (r.date && r.date <= today) { el.querySelector("#pDate").value = r.date; got.push("Date " + r.date.split("-").reverse().join("-")); }
+          if (r.mode && modes.indexOf(r.mode) >= 0) { el.querySelector("#pMode").value = r.mode; relabel(); got.push(r.mode); }
+          let msg = "✔ Filled from the receipt – please check: " + got.join(" · "), warn = false;
+          if (r.amount && s.amount && Math.abs(r.amount - s.amount) >= 1) { warn = true; msg += "\nAmount on the receipt is " + inr(r.amount) + ", but " + inr(s.amount) + " is due for this instalment. Please check. / Receipt-ലെ തുക " + inr(r.amount) + ", അടയ്ക്കേണ്ടത് " + inr(s.amount) + "."; }
+          show(warn ? "warn" : "good", msg);
+        });
         el.querySelector("#pGo").addEventListener("click", async () => {
           const err = el.querySelector("#pErr"), btn = el.querySelector("#pGo"), f = el.querySelector("#pFile").files[0], mode = el.querySelector("#pMode").value, utr = el.querySelector("#pUtr").value;
           err.textContent = "";
+          if (ocr && ocr.state === "reading") return err.textContent = "Please wait – the receipt is still being read.";
           if (!isCash(mode) && utr.replace(/\s/g, "").length < 6) return err.textContent = "Please type the UTR / reference number from the payment.";
           if (el.querySelector("#pPayer").value.trim().length < 3) return err.textContent = "Please type who paid.";
           if (!f) return err.textContent = "Please attach the payment screenshot or receipt.";
