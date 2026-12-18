@@ -233,11 +233,12 @@ function submit_(body) {
 
   // Availability check (under lock) + duplicate UTR check
   const rows = rows_();
-  const ref = String(d.txnRef).trim().toUpperCase();
+  const nr_ = v => String(v || '').replace(/^'/, '').toUpperCase().replace(/[^A-Z0-9]/g, ''); // same reference whatever the case, spaces or dashes
+  const ref = nr_(d.txnRef);
   const mob10_ = s => String(s || '').replace(/\D/g, '').slice(-10);
   let again = null;
   rows.forEach(r => {
-    if (isActive_(r) && String(r[COL['Transaction Ref / UTR']]).replace(/^'/, '').trim().toUpperCase() === ref) {
+    if (ref && isActive_(r) && nr_(r[COL['Transaction Ref / UTR']]) === ref) {
       // the same sponsor sending the same payment again (slow connection, tapped twice): hand the receipt back, never fail
       if (mob10_(r[COL['Mobile']]) === mob10_(d.mobile)) { if (!again) again = String(r[COL['Receipt No']]); return; }
       throw new Error('Thank you for your support! This payment reference is already recorded under request No. ' + r[COL['Receipt No']] + '. If it is your own payment you do not need to submit again; if not, please check the reference number or WhatsApp us.');
