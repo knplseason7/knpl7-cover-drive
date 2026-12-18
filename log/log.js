@@ -413,15 +413,19 @@
       <p class="note" style="margin-top:14px">2. Attach the payment receipt. The committee checks it and your receipt is ready on the Team Desk.<span class="ml">Receipt ചേർക്കുക. കമ്മിറ്റി പരിശോധിച്ച് Approve ചെയ്യും.</span></p>
       <label class="fld">Paid on<input type="date" id="pDate" max="${today}" value="${today}"></label>
       <label class="fld">Mode<select id="pMode">${modes.map(m => `<option>${esc(m)}</option>`).join("")}</select></label>
-      <label class="fld">UTR / reference number<input id="pUtr" inputmode="numeric" placeholder="e.g. 6123 4567 8901"></label>
+      <label class="fld" id="pUtrL"><span>UTR / reference number</span><input id="pUtr" inputmode="numeric" placeholder="e.g. 6123 4567 8901"></label>
       <label class="fld">Paid by (name)<input id="pPayer" value="${esc((S.owner && S.owner.name) || (ME && ME.n) || "")}"></label>
       <label class="fld">Receipt / screenshot (JPG, PNG or PDF)<input type="file" id="pFile" accept="image/*,application/pdf"></label>
       <p class="err" id="pErr"></p><button class="btn full" id="pGo">Submit receipt</button>`,
       setup(el) {
+        const isCash = m => /cash/i.test(m) || m === modes[2];   // cash to the coordinator: no transaction ID needed
+        const relabel = () => { const c = isCash(el.querySelector("#pMode").value); el.querySelector("#pUtrL span").textContent = c ? "Coordinator who received the cash (optional)" : "UTR / reference number";
+          const i = el.querySelector("#pUtr"); i.placeholder = c ? "No transaction ID needed for cash" : "e.g. 6123 4567 8901"; i.inputMode = c ? "text" : "numeric"; };
+        el.querySelector("#pMode").addEventListener("change", relabel); relabel();
         el.querySelector("#pGo").addEventListener("click", async () => {
           const err = el.querySelector("#pErr"), btn = el.querySelector("#pGo"), f = el.querySelector("#pFile").files[0], mode = el.querySelector("#pMode").value, utr = el.querySelector("#pUtr").value;
           err.textContent = "";
-          if (mode !== modes[2] && utr.replace(/\s/g, "").length < 6) return err.textContent = "Please type the UTR / reference number from the payment.";
+          if (!isCash(mode) && utr.replace(/\s/g, "").length < 6) return err.textContent = "Please type the UTR / reference number from the payment.";
           if (el.querySelector("#pPayer").value.trim().length < 3) return err.textContent = "Please type who paid.";
           if (!f) return err.textContent = "Please attach the payment screenshot or receipt.";
           btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Uploading…`;
