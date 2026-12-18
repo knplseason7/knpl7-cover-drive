@@ -381,7 +381,7 @@
     const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
     const payload = { action: "submit", cat: c.cat || undefined,
       data: { sponsorName: S.me.name, displayName: S.me.name, contactPerson: S.me.name, mobile: S.me.mobile, email: S.me.email, city: "", social: "",
-        team: S.me.team, paymentMode: f.mode.value, txnRef: ref || (cash ? "CASH" : ""), paymentDate: today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
+        team: S.me.team, paymentMode: f.mode.value, txnRef: cash ? "CASH" + (ref ? " – " + ref : "") + " #" + Date.now().toString(36).toUpperCase() : ref, paymentDate: today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
         items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : { code: l.code, qty: l.qty }) },
       files: { logo: S.files.logo, leaflet: null, proof: S.files.proof } };
     btn.disabled = true; btn.textContent = "Sending your gift…"; $("#pErr").textContent = "";

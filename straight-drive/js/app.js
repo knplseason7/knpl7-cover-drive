@@ -409,6 +409,7 @@
     const btn = $("#submitBtn");
     const pay = Object.fromEntries(new FormData($("#payForm")));
     delete pay.proof; delete pay.agree;
+    if (/^cash/i.test(pay.paymentMode || "")) pay.txnRef = "CASH" + (String(pay.txnRef || "").trim() ? " – " + String(pay.txnRef).trim() : "") + " #" + Date.now().toString(36).toUpperCase();   // cash: no transaction ID; a unique note so it is never mistaken for a duplicate
     const lines = cartLines();
     const payload = {
       action: "submit",
