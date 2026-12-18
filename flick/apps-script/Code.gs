@@ -225,6 +225,8 @@ function status_() {
 
 function submit_(body) {
   const d = body.data || {};
+  const isCash = /^cash/i.test(String(d.paymentMode || ''));   // cash to the team coordinator: no transaction ID needed
+  if (isCash && !String(d.txnRef || '').trim()) d.txnRef = 'CASH';
   const req = ['sponsorName', 'displayName', 'contactPerson', 'mobile', 'team', 'paymentMode', 'txnRef'];
   req.forEach(k => { if (!String(d[k] || '').trim()) throw new Error('Please fill in all the required details (' + k + ') and try again.'); });
   if (TEAMS.indexOf(d.team) === -1) throw new Error('Invalid promoter team');
@@ -234,7 +236,7 @@ function submit_(body) {
   // Availability check (under lock) + duplicate UTR check
   const rows = rows_();
   const nr_ = v => String(v || '').replace(/^'/, '').toUpperCase().replace(/[^A-Z0-9]/g, ''); // same reference whatever the case, spaces or dashes
-  const ref = nr_(d.txnRef);
+  const ref = isCash ? '' : nr_(d.txnRef);   // cash has no bank reference, so it is never checked for duplicates
   const mob10_ = s => String(s || '').replace(/\D/g, '').slice(-10);
   let again = null;
   rows.forEach(r => {

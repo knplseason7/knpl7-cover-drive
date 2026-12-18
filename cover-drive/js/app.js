@@ -559,9 +559,10 @@
         "UPI": ["UPI transaction ID / UTR number", "12-digit UTR from your UPI app"],
         "Bank transfer (NEFT/IMPS/RTGS)": ["Bank UTR / reference number", "Reference from your bank"],
         "Cheque": ["Cheque number & bank", "e.g. 004512 · SBI"],
-        "Cash to team coordinator": ["Cash handed to (name)", "Name of the coordinator who received it"]
+        "Cash to team coordinator": ["Coordinator who received the cash (optional)", "No transaction ID needed for cash"]
       };
-      $("#refLabel").innerHTML = map[v][0] + " <i>*</i>"; inp.placeholder = map[v][1];
+      const cash = /^cash/i.test(v); inp.required = !cash; inp.classList.remove("invalid");   // cash: no transaction ID needed
+      $("#refLabel").innerHTML = map[v][0] + (cash ? "" : " <i>*</i>"); inp.placeholder = map[v][1];
     });
     $("#toggleQr").addEventListener("click", () => { state.showStaticQr = !state.showStaticQr; renderPay(); });
 

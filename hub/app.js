@@ -363,7 +363,7 @@
           <label class="file"><input type="file" name="proof" accept="image/*,application/pdf"><span>📎 <b>Screenshot</b> <em style="color:var(--muted)">(optional)</em> <span id="proofName">${S.files.proof ? esc(S.files.proof.name) : ""}</span></span></label></div>
         <p class="err" id="pErr"></p></form></div></section>`;
     const f = $("#fPay");
-    const relabel = () => { const m = f.mode.value; $("#refL").firstChild.textContent = { "UPI": "After paying, type the UPI reference (UTR) ", "Bank transfer": "Bank reference (UTR) ", "Cash to team coordinator": "Name of the coordinator who received it ", "Cheque": "Cheque no. & bank " }[m]; };
+    const relabel = () => { const m = f.mode.value, cash = /^cash/i.test(m); f.ref.required = !cash; f.ref.placeholder = cash ? "No transaction ID needed for cash" : "12-digit number from your UPI app"; f.ref.classList.remove("bad"); $("#refL").firstChild.textContent = { "UPI": "After paying, type the UPI reference (UTR) ", "Bank transfer": "Bank reference (UTR) ", "Cash to team coordinator": "Coordinator who received the cash (optional) ", "Cheque": "Cheque no. & bank " }[m]; };
     f.mode.addEventListener("change", () => { S.pay.mode = f.mode.value; relabel(); }); relabel();
     f.ref.addEventListener("input", () => { S.pay.ref = f.ref.value; f.ref.classList.remove("bad"); });
     f.proof.addEventListener("change", async () => { const file = f.proof.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast("Please choose a file smaller than 5 MB."); return; } S.files.proof = await readFile(file); $("#proofName").textContent = "· " + file.name; });
@@ -375,12 +375,13 @@
   }
   async function submit() {
     const f = $("#fPay"), ref = f.ref.value.trim();
-    if (ref.length < 4) { f.ref.classList.add("bad"); $("#pErr").textContent = "Please type the payment reference so we can match your gift."; f.ref.focus(); return; }
+    const cash = /^cash/i.test(f.mode.value);   // cash to the team coordinator: no transaction ID needed
+    if (!cash && ref.length < 4) { f.ref.classList.add("bad"); $("#pErr").textContent = "Please type the payment reference so we can match your gift."; f.ref.focus(); return; }
     const c = catOf(S.cat), lines = cartLines(), btn = $("#subBtn");
     const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
     const payload = { action: "submit", cat: c.cat || undefined,
       data: { sponsorName: S.me.name, displayName: S.me.name, contactPerson: S.me.name, mobile: S.me.mobile, email: S.me.email, city: "", social: "",
-        team: S.me.team, paymentMode: f.mode.value, txnRef: ref, paymentDate: today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
+        team: S.me.team, paymentMode: f.mode.value, txnRef: ref || (cash ? "CASH" : ""), paymentDate: today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
         items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : { code: l.code, qty: l.qty }) },
       files: { logo: S.files.logo, leaflet: null, proof: S.files.proof } };
     btn.disabled = true; btn.textContent = "Sending your gift…"; $("#pErr").textContent = "";
