@@ -242,3 +242,6 @@ button,input,select{font:inherit;color:inherit}
 .app{grid-template-columns:minmax(0,1fr)}
 
 .ocr-msg{margin:2px 0 4px;padding:7px 10px;border-radius:10px;font-size:12px;line-height:1.4;white-space:pre-line;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}.ocr-msg.busy{color:#f6d37a}.ocr-msg.good{border-color:rgba(88,196,139,.55);background:rgba(88,196,139,.1)}.ocr-msg.warn{border-color:rgba(240,181,74,.6);background:rgba(240,181,74,.1)}.ocr-msg.bad{border-color:rgba(239,107,107,.6);background:rgba(239,107,107,.1)}.ocr-msg.muted{color:#a9b4ca}
+
+.choice.wide{width:min(680px,100%);flex-direction:row;justify-content:center;flex-wrap:wrap;column-gap:10px;row-gap:2px;padding:10px 14px;text-decoration:none;background:rgba(106,168,255,.10);border-color:rgba(106,168,255,.45)}.choice.wide i{font-size:22px}.choice.wide b{font-size:clamp(14px,2vh,17px)}.choice.wide span{flex-basis:100%}
+@media (max-width:560px){.choice.wide{display:grid;justify-content:stretch}.choice.wide span{flex-basis:auto}}

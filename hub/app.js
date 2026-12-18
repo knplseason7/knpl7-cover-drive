@@ -191,6 +191,7 @@
         <button class="choice" data-act="iamplayer"><i>🏏</i><b>I’m a KNPL-7 player</b><span>Get my team’s link to share with sponsors</span><span class="ml">എന്റെ ടീമിന്റെ Sponsorship link എടുക്കാം</span></button>
         <button class="choice gold" data-act="iamsponsor"><i>🙏</i><b>I’d like to sponsor</b><span>Find the player who told you, then choose your gift</span><span class="ml">എന്നെ അറിയിച്ച കളിക്കാരനെ കണ്ടെത്തി Sponsor ചെയ്യാം</span></button>
       </div>
+      <a class="choice wide" href="log/"><i>📊</i><b>Team progress · Caution deposit</b><span>Every team’s progress · Owners: caution deposit · Players: open sponsorships</span><span class="ml">എല്ലാ team-ന്റെയും Sponsorship നില, Caution deposit</span></a>
       <p class="facts"><b>16</b> teams · <b>248</b> players · <b>47</b> matches · <b>11–14 Feb 2027</b>, Angamaly</p>
     </section>`;
     guide("T", "Namaskaram! I’m <b>Thuppan</b>. Are you a <b>player</b> sharing this link, or a <b>well-wisher</b> who’d like to sponsor? Tap one.",
