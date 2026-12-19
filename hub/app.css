@@ -245,3 +245,9 @@ button,input,select{font:inherit;color:inherit}
 
 .choice.wide{width:min(680px,100%);flex-direction:row;justify-content:center;flex-wrap:wrap;column-gap:10px;row-gap:2px;padding:10px 14px;text-decoration:none;background:rgba(106,168,255,.10);border-color:rgba(106,168,255,.45)}.choice.wide i{font-size:22px}.choice.wide b{font-size:clamp(14px,2vh,17px)}.choice.wide span{flex-basis:100%}
 @media (max-width:560px){.choice.wide{display:grid;justify-content:stretch}.choice.wide span{flex-basis:auto}}
+
+/* v15: never clip a form on short/small screens - centre when it fits, scroll inside when it does not; tighter spacing on short phones */
+.form{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:safe center;scrollbar-width:thin;padding:2px 2px 6px}
+.pay{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:safe center;scrollbar-width:thin}
+@media (max-height:760px){.form{gap:7px}.f{font-size:12px;gap:2px}.f input,.f select{padding:9px 11px}.file{padding:7px 10px}.f em{font-size:11px}.form .h2{font-size:19px}.form .sub{font-size:12px;margin:0}}
+@media (max-height:640px){.form{gap:5px}.f input,.f select{padding:7px 10px}.form .sub{display:none}}
