@@ -454,7 +454,7 @@
         saveDemoRows(rows);
         res = { ok: true, receiptNo, timestamp: new Date().toISOString(), status: "Pending Verification", total: cartTotal(), items: out };
       } else {
-        res = await fetchJson(C.API_URL, { method: "POST", body: JSON.stringify(payload) }, 1, 150000); // text/plain → no CORS preflight
+        res = await fetchJson(C.API_URL, { method: "POST", block: true, body: JSON.stringify(payload) }, 1, 150000); // text/plain → no CORS preflight
       }
       if (!res.ok) { const e = new Error(res.error || "Submission failed"); if (res.duplicate) { e.duplicate = res.receiptNo || "1"; } throw e; }
       state.result = Object.assign(res, { data: payload.data });

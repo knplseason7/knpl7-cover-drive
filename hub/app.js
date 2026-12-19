@@ -72,14 +72,17 @@
   /* ---------- data ---------- */
   async function load() {
     const jobs = [
-      fetch(MULTI + "?action=all&t=" + Date.now()).then(r => r.json()).then(d => { if (d.ok) Object.keys(d.cats).forEach(k => S.data[k] = d.cats[k].items); }),
-      ...CATS.filter(c => !c.cat).map(c => fetch(c.api + "?action=status&t=" + Date.now()).then(r => r.json()).then(d => { if (d.ok) S.data[c.key] = d.items; }))
+      fetch(MULTI + "?action=all&t=" + Date.now(), { quiet: true }).then(r => r.json()).then(d => { if (d.ok) Object.keys(d.cats).forEach(k => S.data[k] = d.cats[k].items); }),
+      ...CATS.filter(c => !c.cat).map(c => fetch(c.api + "?action=status&t=" + Date.now(), { quiet: true }).then(r => r.json()).then(d => { if (d.ok) S.data[c.key] = d.items; }))
     ].map(p => p.catch(() => {}));
+    const before = JSON.stringify(S.data);
     await Promise.all(jobs);
+    try { if (Object.keys(S.data).length) localStorage.setItem("knpl_hub_data_v1", JSON.stringify(S.data)); } catch (e) {}
+    const same = S.loaded && before === JSON.stringify(S.data);
     S.loaded = true; S.failed = !Object.keys(S.data).length;
     const cq = (qs.get("cat") || "").toUpperCase();   // ?team=N&cat=SD opens that category straight away (links from the Sponsorship Log)
     if (cq && !S.catJumped && S.team && catOf(cq) && S.data[cq] && S.screen === "welcome") { S.catJumped = true; S.cat = cq; go("items"); return; }
-    if (["choose", "items", "welcome"].includes(S.screen)) render();
+    if (!same && !/INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || "") && ["choose", "items", "welcome"].includes(S.screen)) render();
   }
   /* ---------- players (for "I'm a player" and "who invited you?") ---------- */
   const PHOTO = id => "https://knplseason7.github.io/knpl7/auction/th/" + id + ".webp";
@@ -424,7 +427,7 @@
       files: { logo: S.files.logo, leaflet: null, proof: S.files.proof } };
     btn.disabled = true; btn.textContent = "Sending your gift…"; $("#pErr").textContent = "";
     try {
-      const r = await fetch(c.api, { method: "POST", body: JSON.stringify(payload) }).then(x => x.json());
+      const r = await fetch(c.api, { method: "POST", block: true, body: JSON.stringify(payload) }).then(x => x.json());
       if (!r.ok) throw new Error(r.error || "Something went wrong. Please try again.");
       S.result = Object.assign(r, { cat: c.key, total: r.total || cartTotal() });
       track("submit", { cat: c.key, receipt: r.receiptNo, amount: S.result.total, mobile: S.me.mobile });
@@ -663,6 +666,7 @@
   if (BY) loadPlayers().then(() => { const pl = pById(BY); if (!pl) return; if (!S.team) setTeam(teamOf(pl)); if (S.team.no === pl.t) { S.by = pl; if (S.screen === "welcome") render(); } });
   history.replaceState({ screen: "welcome" }, "", location.search || location.pathname);
   render();
+  try { const c = JSON.parse(localStorage.getItem("knpl_hub_data_v1") || "null"); if (c && Object.keys(c).length) { S.data = c; S.loaded = true; } } catch (e) {}
   load();
   track("open");
 })();

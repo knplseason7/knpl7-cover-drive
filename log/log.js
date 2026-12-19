@@ -49,10 +49,19 @@
       const d = await getJ(BASE + "hub/squads.json"); PL = d.pl.map(x => ({ id: x[0], n: x[1], t: x[2], r: x[3] }));
     }
   }
-  async function loadData() {
-    const [m, cd, fl, sp, jx] = await Promise.all([getJ(MULTI + "?action=all"), getJ(CD + "?action=status"), getJ(FL + "?action=status"),
-      getJ(MULTI + "?action=splits").catch(() => ({ splits: [] })),
-      fetch(JAPI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "pubList" }) }).then(r => r.json()).catch(() => ({}))]);
+  const CK = "knpl_log_raw_v1";
+  const getQ = u => fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now(), { quiet: true }).then(r => r.json());
+  async function fetchRaw() {
+    const [m, cd, fl, sp, jx] = await Promise.all([getQ(MULTI + "?action=all"), getQ(CD + "?action=status"), getQ(FL + "?action=status"),
+      getQ(MULTI + "?action=splits").catch(() => ({ splits: [] })),
+      fetch(JAPI, { method: "POST", quiet: true, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "pubList" }) }).then(r => r.json()).catch(() => ({}))]);
+    if (!m.ok || !cd.ok || !fl.ok) throw new Error("Could not read all categories.");
+    const raw = { m, cd, fl, sp, jx, at: Date.now() }; try { ls.set(CK, JSON.stringify(raw)); } catch (e) {}
+    return raw;
+  }
+  function cachedRaw() { try { const r = JSON.parse(ls.get(CK) || "null"); return r && r.m && r.m.cats ? r : null; } catch (e) { return null; } }
+  function build(raw) {
+    const { m, cd, fl, sp, jx } = raw;
     if (!m.ok || !cd.ok || !fl.ok) throw new Error("Could not read all categories.");
     const byCat = { AM: (m.cats.AM || {}).items || [], SD: (m.cats.SD || {}).items || [], FL: fl.items, PB: (m.cats.PB || {}).items || [], OT: (m.cats.OT || {}).items || [], CD: cd.items };
     const H = {}; TEAMS.forEach(t => H[norm(t.name)] = { t, conf: 0, wait: 0, list: [] });
@@ -78,7 +87,7 @@
     const got = h => h.conf + h.wait;
     const ranked = TEAMS.map(t => H[norm(t.name)]).sort((a, b) => got(b) - got(a) || a.t.no - b.t.no);
     ranked.forEach((h, i) => h.rank = got(h) > 0 ? i + 1 : 0);
-    return { H, J, direct, byCat, ranked, at: new Date() };
+    return { H, J, direct, byCat, ranked, at: new Date(raw.at || Date.now()) };
   }
   const hOf = no => D && D.H[norm(TEAMS[no - 1].name)];
   const gotOf = h => h.conf + h.wait;
@@ -450,14 +459,14 @@
           if (!isCash(mode) && utr.replace(/\s/g, "").length < 6) return err.textContent = "Please type the UTR / reference number from the payment.";
           if (el.querySelector("#pPayer").value.trim().length < 3) return err.textContent = "Please type who paid.";
           if (!f) return err.textContent = "Please attach the payment screenshot or receipt.";
-          btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Uploading…`;
+          btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Uploading…`; KBusy.show("Uploading your receipt…", "Please keep this page open.<br>Receipt upload ആകുന്നു – പേജ് അടയ്ക്കരുത്.");
           try {
             const file = await compress(f, S.maxMb || 5);
             const S2 = await tdApi("teamDeskPay", code, { type: s.code, paidOn: el.querySelector("#pDate").value, mode, utr, payer: el.querySelector("#pPayer").value, note: "Sent from the Sponsorship Log", file });
             toast("Submitted ✓ The committee will check and approve.");
             popView(); depDraw(depBox, no, code, S2);
           } catch (e) { err.textContent = e.message; }
-          finally { btn.disabled = false; btn.textContent = "Submit receipt"; }
+          finally { KBusy.hide(); btn.disabled = false; btn.textContent = "Submit receipt"; }
         });
       } };
   }
@@ -515,10 +524,13 @@
   $("#lr").addEventListener("click", e => { const b = e.target.closest("[data-pid]"); if (!b) return; const p = PL.find(x => x.id === b.dataset.pid); hideLogin(); setMe(p); toast("Namaskaram, " + p.n.split(" ")[0] + "! 🙏"); openPanel(p.t); });
 
   /* ---------------- start ---------------- */
+  const loadData = () => fetchRaw().then(build);
   const run = () => loadData().then(d => { D = d; render(); }).catch(() => { if (!D) $("#tiles").innerHTML = `<div class="empty" style="grid-column:1/-1">Could not read the sponsorships just now. <button class="btn sm" onclick="location.reload()">Try again</button></div>`; });
   (async () => {
     $("#tiles").innerHTML = Array.from({ length: 18 }, () => `<div class="tile sk"></div>`).join("");
     const pp = loadPlayers().catch(() => {});
+    const c0 = cachedRaw(); let early = false;
+    if (c0) { try { D = build(c0); await pp; render(); $("#upd").textContent = "Updating…"; early = true; } catch (e) { D = null; } }
     await Promise.all([run(), pp]);
     const sid = ls.get("knpl_log_me"), p = sid && PL.find(x => x.id === sid);
     if (p) setMe(p);
