@@ -1,11 +1,11 @@
-/* KNPL-7 sponsorship page: one guided, screen-sized flow for all five categories.
+/* KNPL-7 sponsorship page: one guided, screen-sized flow for all six categories.
    Thuppan and Shankaran guide the sponsor: Welcome → Choose → Your name → Pay → Thank you.
    Bookings go to the same backends as the category portals (receipts and posters stay there). */
 (function () {
   "use strict";
   /* ---------- old links keep working ---------- */
   const qs = new URLSearchParams(location.search);
-  const DIRS = { CD: "cover-drive/", FL: "flick/", SD: "straight-drive/", PB: "poster-boy/", AM: "annadanam-mithra/" };
+  const DIRS = { CD: "cover-drive/", FL: "flick/", SD: "straight-drive/", PB: "poster-boy/", AM: "annadanam-mithra/", OT: "others/" };
   const rq = (qs.get("receipt") || "").toUpperCase(), pk = (qs.get("pick") || "").toUpperCase();
   if (rq || pk || qs.get("preview")) {
     const m = (rq.match(/^KNPL7-([A-Z]{2})-/) || [])[1] || pk.slice(0, 2) || "CD";
@@ -30,7 +30,10 @@
     { key: "CD", name: "Cover Drive", title: "Cover Drive", c: "#e8b84a", from: 4000, band: "₹4,000 – ₹1,50,000",
       what: "Trophies, title prizes, SAHAYOG & FARMRISE, team jerseys, lunch and season awards.",
       api: "https://script.google.com/macros/s/AKfycbzhb0N02RyK_lLfsMxQCooY_BRN1MtGhnVCVc7Wn4w6RtdVdPc30k3QaJs4gzgSkEOF/exec", cat: "",
-      pdf: "KNPL-7_Sponsorship_Brochure_1_COVER_DRIVE.pdf", one: "KNPL-7_OnePager_1_COVER_DRIVE.pdf" }
+      pdf: "KNPL-7_Sponsorship_Brochure_1_COVER_DRIVE.pdf", one: "KNPL-7_OnePager_1_COVER_DRIVE.pdf" },
+    { key: "OT", name: "Others", title: "Others · General sponsorship", c: "#9aa5b1", from: 1, band: "Any amount", direct: true, open: true,
+      what: "Not sure what to pick? Give any amount you like, from ₹1, towards KNPL-7 and SAHAYOG.", ml: "ഇഷ്ടമുള്ള തുക നൽകാം",
+      api: MULTI, cat: "OT", pdf: "", one: "" }
   ];
   const TEAMS = [
     ["Devils Of Chitrakoot", "Balamurali E"], ["Ayodhya Warriors", "Deepu M"], ["Spartans Of Nalanda", "Dileep Mampally"], ["Mighty Mithilas", "Hareesh Govind"],
@@ -111,13 +114,14 @@
     CATS.forEach(c => (S.data[c.key] || []).forEach(it => (it.sponsors || []).forEach(s => {
       const jer = /jersey/i.test(it.name);   // jersey sponsorship counts as amount − ₹4,900 (14 × ₹350), for the team whose jersey it is
       if ((jer ? (s.jerseyTeam || s.team) : s.team) !== teamName) return;
-      const v = (s.qty || 1) * (jer ? Math.max(0, it.rate - 4900) : it.rate); if (s.confirmed) conf += v; else pend += v;
+      const v = it.openAmount ? (Number(s.amount) || 0) : (s.qty || 1) * (jer ? Math.max(0, it.rate - 4900) : it.rate); if (s.confirmed) conf += v; else pend += v;
     })));
     return { conf, pend };
   }
   const left = it => Math.max(0, it.slots - it.taken);
+  const capOf = it => it.openAmount ? (it.maxAmount || 500000) : left(it);   // an open-amount item takes any rupee amount
   const isOff = it => left(it) === 0 || it.closed;
-  const inRange = it => !S.useRange || (it.rate <= RANGE.max && (it.rate >= RANGE.min || (it.slots > 1 && it.rate * left(it) >= RANGE.min)));
+  const inRange = it => !S.useRange || it.openAmount || (it.rate <= RANGE.max && (it.rate >= RANGE.min || (it.slots > 1 && it.rate * left(it) >= RANGE.min)));
   const listOf = k => (S.data[k] || []).filter(inRange);
   const nm = it => (META[it.code] && META[it.code].n) || it.name.replace(/^KNPL-7 /, "");
 
@@ -202,8 +206,8 @@
   function vChoose() {
     if (!S.loaded) { $("#stage").innerHTML = `<div class="loading"><div><div class="spin"></div>Getting the latest open slots…</div></div>`; guide("S", "One moment, I'm checking which slots are still open…", "", ""); return; }
     const rn = S.useRange ? `<p class="sub" style="margin:-6px 0 10px">Showing options from <b>${inr(RANGE.min)}</b> to <b>${inr(RANGE.max)}</b>${S.team ? ", suggested by " + esc(S.team.name) : ""}. <button class="linkish" data-act="allrange">Show all options</button></p>` : "";
-    $("#stage").innerHTML = `<section class="scr"><h2 class="h2">How would you like to help?</h2><p class="sub">Five simple ways. Pick the one that feels right for you.</p>${rn}
-      <div class="cats">${CATS.filter(c => !S.useRange || listOf(c.key).some(i => !isOff(i))).map(c => {
+    $("#stage").innerHTML = `<section class="scr"><h2 class="h2">How would you like to help?</h2><p class="sub">Six simple ways. Pick the one that feels right for you.</p>${rn}
+      <div class="cats">${CATS.filter(c => (!c.open || S.data[c.key]) && (!S.useRange || listOf(c.key).some(i => !isOff(i)))).map(c => {
         const its = listOf(c.key), open = its.filter(i => !isOff(i)).length;
         return `<button class="cat" style="--cc:${c.c}" data-cat="${c.key}"><span class="k">${esc(c.name)}</span><div class="tx"><div class="n">${esc(c.title)}</div>
           <div class="p">from ${inr(c.from)}</div></div><div class="w">${esc(c.what)}</div>
@@ -248,27 +252,28 @@
     let state;
     if (it.closed && l) state = `<span class="badge closed">Booking closed</span>`;
     else if (!l) state = wait ? `<span class="badge wait">⏳ Under approval</span>` : `<span class="badge ok">✓ Sponsored${conf[0] ? " · thank you, " + esc(conf[0].name).slice(0, 26) : ""}</span>`;
-    else state = it.slots > 1 ? `<span>${l} of ${it.slots} open</span>` : `<span>Open</span>`;
+    else state = it.openAmount ? `<span>Open to all</span>` : it.slots > 1 ? `<span>${l} of ${it.slots} open</span>` : `<span>Open</span>`;
     let ctl = "";
     if (!off) {
-      if (it.perTeam) ctl = `<button class="btn soft small" data-jersey="${it.code}">${sel ? sel + " team" + (sel > 1 ? "s" : "") : "Choose teams"}</button>`;
+      if (it.openAmount) ctl = `<div class="qty open" data-q="${it.code}"><span style="padding:0 6px;font-weight:700">₹</span><input class="qn" type="number" inputmode="numeric" min="0" max="${capOf(it)}" value="${sel || ""}" placeholder="Amount" style="width:96px" data-qn="${it.code}" aria-label="Amount you would like to give"></div>`;
+      else if (it.perTeam) ctl = `<button class="btn soft small" data-jersey="${it.code}">${sel ? sel + " team" + (sel > 1 ? "s" : "") : "Choose teams"}</button>`;
       else if (it.slots > 1) ctl = `<div class="qty" data-q="${it.code}"><button data-d="-1" aria-label="Less">−</button><input class="qn" type="number" inputmode="numeric" min="0" max="${l}" value="${sel}" data-qn="${it.code}" aria-label="How many"><button data-d="1" aria-label="More">+</button></div>`;
       else ctl = `<span class="tick">${sel ? "✓" : ""}</span>`;
     }
     const unit = m.u ? " / " + m.u : it.slots > 1 ? " each" : "";
     return `<div class="it ${sel ? "sel" : ""} ${off ? "off" : ""}" data-code="${it.code}">
-      <div class="row1"><div class="nm">${m.ml ? `<span class="ml">${esc(m.ml)}</span>` : ""}${esc(nm(it))}</div><div class="rt">${inr(it.rate)}<small>${esc(unit)}</small></div></div>
+      <div class="row1"><div class="nm">${m.ml ? `<span class="ml">${esc(m.ml)}</span>` : ""}${esc(nm(it))}</div><div class="rt">${it.openAmount ? "Any amount" : inr(it.rate)}<small>${it.openAmount ? "" : esc(unit)}</small></div></div>
       <div class="ds">${esc(m.d || "")}</div>
       <div class="ft">${state}<span class="sp"></span>${ctl}</div></div>`;
   }
   function cartLines() {
     const its = S.cat ? S.data[S.cat] || [] : [];
-    return its.filter(i => S.cart[i.code]).map(i => ({ code: i.code, name: nm(i), qty: S.cart[i.code], rate: i.rate, amount: S.cart[i.code] * i.rate, teams: i.perTeam ? S.jersey.slice() : null }));
+    return its.filter(i => S.cart[i.code]).map(i => ({ code: i.code, name: nm(i), qty: S.cart[i.code], rate: i.openAmount ? S.cart[i.code] : i.rate, amount: i.openAmount ? S.cart[i.code] : S.cart[i.code] * i.rate, teams: i.perTeam ? S.jersey.slice() : null }));
   }
   const cartTotal = () => cartLines().reduce((a, l) => a + l.amount, 0);
   function setQty(code, n) {
     const it = (S.data[S.cat] || []).find(i => i.code === code); if (!it || isOff(it)) return;
-    n = Math.max(0, Math.min(Math.floor(+n || 0), left(it)));
+    n = Math.max(0, Math.min(Math.floor(+n || 0), capOf(it)));
     if (n) S.cart[code] = n; else delete S.cart[code];
     if (n) track("choose", { cat: S.cat });
     fillItems(); itemsGuide();
@@ -407,7 +412,7 @@
     const payload = { action: "submit", cat: c.cat || undefined,
       data: { sponsorName: S.me.name, displayName: S.me.name, contactPerson: S.me.name, mobile: S.me.mobile, email: S.me.email, city: "", social: "",
         team: S.me.team, paymentMode: f.mode.value, txnRef: cash ? "CASH" + (ref ? " – " + ref : "") + " #" + Date.now().toString(36).toUpperCase() : ref, paymentDate: S.pay.date || today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
-        items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : { code: l.code, qty: l.qty }) },
+        items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : catOf(S.cat).open ? { code: l.code, qty: 1, amount: l.amount } : { code: l.code, qty: l.qty }) },
       files: { logo: S.files.logo, leaflet: null, proof: S.files.proof } };
     btn.disabled = true; btn.textContent = "Sending your gift…"; $("#pErr").textContent = "";
     try {
@@ -553,7 +558,7 @@
   }
   function docsSheet() {
     sheet(`<div class="sheet-head"><div><h3>Brochures</h3><p class="sub" style="margin:0">Every item, what it gives you, and the price.</p></div><button class="icon-btn" data-close>×</button></div>
-      <div class="doclist">${CATS.map(c => `<div class="doc" style="--cc:${c.c}"><b>${esc(c.title)}</b>
+      <div class="doclist">${CATS.filter(c => c.pdf).map(c => `<div class="doc" style="--cc:${c.c}"><b>${esc(c.title)}</b>
         <a class="btn soft small" href="brochures/${c.pdf}" download>⬇ Brochure</a>${c.one ? `<a class="btn soft small" href="brochures/${c.one}" download>⬇ 1 page</a>` : ""}</div>`).join("")}
         <div class="doc" style="--cc:#e9b949"><b>All categories · short guide</b><a class="btn soft small" href="brochures/KNPL-7_Sponsorship_Guide_All_Categories.pdf" download>⬇ Guide</a></div>
         <div class="doc" style="--cc:#e9b949"><b>All categories · detailed brochure (no rates)</b><a class="btn soft small" href="${BROCHURE_ALL}" download>⬇ Brochure</a></div>
@@ -625,6 +630,7 @@
     if (it && !it.classList.contains("off")) {
       const code = it.dataset.code, item = S.data[S.cat].find(i => i.code === code);
       if (item.perTeam) { jerseyPicker(code); return; }
+      if (item.openAmount) { const inp = it.querySelector("input.qn"); if (inp) inp.focus(); return; }
       setQty(code, S.cart[code] ? 0 : 1);
     }
   });
@@ -632,7 +638,7 @@
   document.addEventListener("input", e => {   // typing a quantity: update the total at once, keep the cursor in the box
     const q = e.target.closest("input.qn"); if (!q) return;
     const it = (S.data[S.cat] || []).find(i => i.code === q.dataset.qn); if (!it) return;
-    const n = Math.max(0, Math.min(Math.floor(+q.value || 0), left(it)));
+    const n = Math.max(0, Math.min(Math.floor(+q.value || 0), capOf(it)));
     if (n) S.cart[it.code] = n; else delete S.cart[it.code];
     if (n) track("choose", { cat: S.cat });
     q.closest(".it").classList.toggle("sel", !!n); itemsGuide();

@@ -16,7 +16,7 @@
   const EVENT = l => BASE + "brochures/event/KNPL-7_Event_Brochure_" + (l === "ml" ? "Malayalam" : "English") + ".pdf";
   let TLOGO = [];
   const PAY = { name: "ONE (Organization For Namboodiris Evolution)", bank: "Canara Bank · Pattikkad", acno: "120040460298", ifsc: "CNRB0007457", upi: "339980003460298@cnrb", upiName: "ONE ORGANIZATION FOR NAMBOODIRIS EVOLUT" };
-  const CATS = { AM: ["Annadanam Mithra", "#7fc96b"], SD: ["Straight Drive", "#35c4b5"], FL: ["The Flick", "#f08a3c"], PB: ["Poster Boy", "#a98bff"], CD: ["Cover Drive", "#e9b949"] };
+  const CATS = { AM: ["Annadanam Mithra", "#7fc96b"], SD: ["Straight Drive", "#35c4b5"], FL: ["The Flick", "#f08a3c"], PB: ["Poster Boy", "#a98bff"], OT: ["Others", "#9aa5b1"], CD: ["Cover Drive", "#e9b949"] };
   const TEAMS = [["Devils Of Chitrakoot", "Balamurali E"], ["Ayodhya Warriors", "Deepu M"], ["Spartans Of Nalanda", "Dileep Mampally"], ["Mighty Mithilas", "Hareesh Govind"],
     ["Kalinga United", "Hareesh Kumar G N"], ["Kurukshetra Yodhas", "Hari Govind N"], ["Jaguars Of Jhansi", "Hari T R"], ["Knights Of Kanchi", "Haridas CMP"],
     ["Kombans Of Pataleeputhra", "Ivish Kumar"], ["Kaaliyanz Of Dwaraka", "Jithin Narayanan"], ["Madhura Mavericks", "Krishnadas M N"], ["Panchaala Panthers", "Midhun Panthavoor"],
@@ -54,14 +54,14 @@
       getJ(MULTI + "?action=splits").catch(() => ({ splits: [] })),
       fetch(JAPI, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: "pubList" }) }).then(r => r.json()).catch(() => ({}))]);
     if (!m.ok || !cd.ok || !fl.ok) throw new Error("Could not read all categories.");
-    const byCat = { AM: (m.cats.AM || {}).items || [], SD: (m.cats.SD || {}).items || [], FL: fl.items, PB: (m.cats.PB || {}).items || [], CD: cd.items };
+    const byCat = { AM: (m.cats.AM || {}).items || [], SD: (m.cats.SD || {}).items || [], FL: fl.items, PB: (m.cats.PB || {}).items || [], OT: (m.cats.OT || {}).items || [], CD: cd.items };
     const H = {}; TEAMS.forEach(t => H[norm(t.name)] = { t, conf: 0, wait: 0, list: [] });
     H.COMMITTEE = { t: { name: "KNPL Committee", owner: "Committee head", logo: "../assets/knpl-logo.png", committee: true }, conf: 0, wait: 0, list: [] };
     let direct = 0; const J = {};
     const addJ = (team, amt, sponsor, paid) => { const k = norm(team); if (!H[k] || k === "COMMITTEE") return false; const o = J[k];
       if (!o || amt > o.amt || (amt === o.amt && paid && !o.paid)) J[k] = { amt, sponsor, paid: paid || !!(o && o.paid && o.amt >= amt) }; return true; };
     Object.keys(byCat).forEach(ck => byCat[ck].forEach(it => (it.sponsors || []).forEach(s => {
-      const v = (s.qty || 1) * it.rate;
+      const v = it.openAmount ? (Number(s.amount) || 0) : (s.qty || 1) * it.rate;
       if (/jersey/i.test(it.name) && addJ(s.jerseyTeam || s.team, it.rate, s.name, !!s.confirmed)) return;
       const h = H[norm(s.team)];
       if (!h) { direct += v; return; }
@@ -303,7 +303,7 @@
   }
   function availView(no) {
     const t = TEAMS[no - 1];
-    const items = Object.keys(D.byCat).flatMap(k => D.byCat[k].filter(it => !it.closed && it.slots - it.taken > 0).map(it => ({ k, it }))).sort((a, b) => a.it.rate - b.it.rate);
+    const items = Object.keys(D.byCat).flatMap(k => D.byCat[k].filter(it => !it.closed && it.slots - it.taken > 0).map(it => ({ k, it }))).sort((a, b) => (a.it.openAmount ? 1e9 : a.it.rate) - (b.it.openAmount ? 1e9 : b.it.rate));
     const Q = [["All", 0, 0], ["Under ₹1,000", 0, 999], ["₹1,000–5,000", 1000, 5000], ["₹5,000–25,000", 5000, 25000], ["₹25,000+", 25000, 0]];
     return { title: `Available sponsorships<small>Live · ${items.length} options open</small>`, body: `
       <div class="flt"><input id="fFrom" inputmode="numeric" placeholder="From ₹"><span>–</span><input id="fTo" inputmode="numeric" placeholder="To ₹"></div>
@@ -314,9 +314,9 @@
         const from = el.querySelector("#fFrom"), to = el.querySelector("#fTo"), box = el.querySelector("#avl");
         const draw = () => {
           const a = +from.value.replace(/\D/g, "") || 0, b = +to.value.replace(/\D/g, "") || 0;
-          const list = items.filter(x => x.it.rate >= a && (!b || x.it.rate <= b));
+          const list = items.filter(x => x.it.openAmount || (x.it.rate >= a && (!b || x.it.rate <= b)));
           box.innerHTML = list.length ? list.map(({ k, it }) => { const left = it.slots - it.taken, c = CATS[k];
-            return `<a class="li" href="${BASE}?team=${no}${ME ? "&by=" + ME.id : ""}&cat=${k}"><span class="d" style="background:${c[1]}"></span><div class="x"><b>${esc(it.name.replace(/^KNPL-7\s+|^KNPL\s+/i, ""))}</b><span>${c[0]} · ${left > 1 ? left + " left" : "last one"}</span></div><div class="a">${inr(it.rate)}<small>Sponsor ›</small></div></a>`; }).join("")
+            return `<a class="li" href="${BASE}?team=${no}${ME ? "&by=" + ME.id : ""}&cat=${k}"><span class="d" style="background:${c[1]}"></span><div class="x"><b>${esc(it.name.replace(/^KNPL-7\s+|^KNPL\s+/i, ""))}</b><span>${c[0]} · ${it.openAmount ? "any amount" : left > 1 ? left + " left" : "last one"}</span></div><div class="a">${it.openAmount ? "Any amount" : inr(it.rate)}<small>Sponsor ›</small></div></a>`; }).join("")
             : `<p class="empty">Nothing in this range. Try a wider range.</p>`;
         };
         el.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => { const [x, y] = b.dataset.q.split("-"); from.value = +x ? x : ""; to.value = +y ? y : "";

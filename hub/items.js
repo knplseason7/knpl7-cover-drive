@@ -299,5 +299,11 @@ window.KNPL_ITEMS = {
 "u": "packet",
 "d": "For lunch at KNPL-7 · any quantity",
 "g": "Lunch"
+},
+"OT01": {
+"n": "General sponsorship",
+"ml": "പൊതു സഹായം",
+"d": "Any amount you wish, from ₹1 · counted for your franchise",
+"g": "Others"
 }
 };

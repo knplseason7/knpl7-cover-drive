@@ -76,6 +76,10 @@ const CATS = {
     { code: 'AM08', name: 'Coconut (nos.)', slots: 180, rate: 45 },
     { code: 'AM09', name: 'Milk (packet)', slots: 100, rate: 32 },
     { code: 'AM10', name: 'Curd (packet)', slots: 100, rate: 45 }
+  ] },
+  /* OT = Others: one open item, the sponsor types any amount (Rs 1 to Rs 5,00,000). Booked under the Finance Desk head Others. */
+  OT: { label: 'Others - General Sponsorship', sheet: 'Others', prefix: 'KNPL7-OT-', portal: BASE + 'hub/', allowDirect: true, autoCreate: true, items: [
+    { code: 'OT01', name: 'General Sponsorship (any amount)', slots: 100000, rate: 1, openAmount: true, minAmount: 1, maxAmount: 500000 }
   ] }
 };
 let ITEMS = [];
@@ -137,7 +141,7 @@ function setupCat_() {
   sh.setColumnWidths(1, HEADERS.length, 150);
   const rule = SpreadsheetApp.newDataValidation().requireValueInList(SETTINGS.STATUSES, true).build();
   sh.getRange(2, COL['Status'] + 1, 2000, 1).setDataValidation(rule);
-  sh.setTabColor({ SD: '#35c4b5', PB: '#a98bff', AM: '#7fc96b' }[CUR]);
+  sh.setTabColor({ SD: '#35c4b5', PB: '#a98bff', AM: '#7fc96b', OT: '#9aa5b1' }[CUR]);
 
   // Conditional colours for status
   const statusRange = sh.getRange(2, COL['Status'] + 1, 2000, 1);
@@ -253,7 +257,8 @@ function doPost(e) {
 
 /* ============================ CORE LOGIC ============================ */
 function sheet_() {
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS.SHEET_NAME);
+  let sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS.SHEET_NAME);
+  if (!sh && CATS[CUR] && CATS[CUR].autoCreate) { setupCat_(); sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS.SHEET_NAME); }
   if (!sh) throw new Error('Run setup() first.');
   return sh;
 }
@@ -283,6 +288,7 @@ function status_() {
         team: String(r[COL['Promoter Team']]),
         jerseyTeam: String(r[COL['Jersey Team']] || ''),
         qty: q,
+        amount: Number(r[COL['Amount (Rs)']]) || 0,
         confirmed: r[COL['Status']] === 'Confirmed'
       });
     });
@@ -334,6 +340,14 @@ function submit_(body) {
       teams.forEach(t => { total += it.rate; lines.push({ it: it, qty: 1, amount: it.rate, jerseyTeam: t }); });
       return;
     }
+    if (it.openAmount) {
+      const amt = Math.round(Number(sel.amount) || 0);
+      if (!(amt >= (it.minAmount || 1))) throw new Error('Please type the amount you would like to give.');
+      if (amt > (it.maxAmount || 500000)) throw new Error('For an amount above ' + inr_(it.maxAmount || 500000) + ', please WhatsApp the KNPL Sponsorship Desk.');
+      total += amt;
+      lines.push({ it: it, qty: 1, amount: amt, rate: amt, jerseyTeam: '' });
+      return;
+    }
     const qty = Math.max(1, Math.floor(Number(sel.qty) || 1));
     const taken = active.reduce((a, r) => a + (Number(r[COL['Qty']]) || 1), 0);
     if (taken + qty > it.slots) {
@@ -366,7 +380,7 @@ function submit_(body) {
     row[COL['Item Code']] = l.it.code;
     row[COL['Sponsorship']] = l.it.name;
     row[COL['Qty']] = l.qty;
-    row[COL['Rate (Rs)']] = l.it.rate;
+    row[COL['Rate (Rs)']] = l.rate || l.it.rate;
     row[COL['Amount (Rs)']] = l.amount;
     row[COL['Receipt Total (Rs)']] = total;
     row[COL['Sponsor / Company Name']] = clean_(d.sponsorName);
@@ -398,7 +412,7 @@ function submit_(body) {
     timestamp: now.toISOString(),
     status: SETTINGS.DEFAULT_STATUS,
     total: total,
-    items: lines.map(l => ({ code: l.it.code, name: l.it.name, qty: l.qty, rate: l.it.rate, amount: l.amount, jerseyTeam: l.jerseyTeam }))
+    items: lines.map(l => ({ code: l.it.code, name: l.it.name, qty: l.qty, rate: l.rate || l.it.rate, amount: l.amount, jerseyTeam: l.jerseyTeam }))
   };
   try { sendMails_(d, result); } catch (err) { Logger.log('Mail failed: ' + err); }
   return result;
