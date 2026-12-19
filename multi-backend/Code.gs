@@ -345,7 +345,8 @@ function submit_(body) {
       if (!(amt >= (it.minAmount || 1))) throw new Error('Please type the amount you would like to give.');
       if (amt > (it.maxAmount || 500000)) throw new Error('For an amount above ' + inr_(it.maxAmount || 500000) + ', please WhatsApp the KNPL Sponsorship Desk.');
       total += amt;
-      lines.push({ it: it, qty: 1, amount: amt, rate: amt, jerseyTeam: '' });
+      const pref = clean_(sel.pref).slice(0, 80);
+      lines.push({ it: it, qty: 1, amount: amt, rate: amt, jerseyTeam: '', label: it.name + (pref ? ' - prefers ' + pref : '') });
       return;
     }
     const qty = Math.max(1, Math.floor(Number(sel.qty) || 1));
@@ -378,7 +379,7 @@ function submit_(body) {
     row[COL['Receipt No']] = receiptNo;
     row[COL['Status']] = SETTINGS.DEFAULT_STATUS;
     row[COL['Item Code']] = l.it.code;
-    row[COL['Sponsorship']] = l.it.name;
+    row[COL['Sponsorship']] = l.label || l.it.name;
     row[COL['Qty']] = l.qty;
     row[COL['Rate (Rs)']] = l.rate || l.it.rate;
     row[COL['Amount (Rs)']] = l.amount;
@@ -412,7 +413,7 @@ function submit_(body) {
     timestamp: now.toISOString(),
     status: SETTINGS.DEFAULT_STATUS,
     total: total,
-    items: lines.map(l => ({ code: l.it.code, name: l.it.name, qty: l.qty, rate: l.rate || l.it.rate, amount: l.amount, jerseyTeam: l.jerseyTeam }))
+    items: lines.map(l => ({ code: l.it.code, name: l.label || l.it.name, qty: l.qty, rate: l.rate || l.it.rate, amount: l.amount, jerseyTeam: l.jerseyTeam }))
   };
   try { sendMails_(d, result); } catch (err) { Logger.log('Mail failed: ' + err); }
   return result;

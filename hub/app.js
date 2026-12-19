@@ -315,8 +315,13 @@
         <label class="f">E-mail <em>(optional, for the receipt)</em><input name="email" type="email" maxlength="120" autocomplete="email" value="${esc(S.me.email)}"></label>
         ${c.key === "AM" ? "" : `<label class="file"><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"><img id="logoPrev" alt="" ${S.files.logo ? `src="${S.files.logo.data}"` : "hidden"}><span><b>Add your logo</b> <em style="color:var(--muted)">(optional, for your poster)</em></span></label>`}
       </div>
+      ${c.open ? `<label class="f">Where would you like it used? <em>(optional)</em>
+        <select name="pref"><option value="">No preference – use it where it helps most</option><option>Cover Drive – trophies, prizes, jerseys, awards</option><option>The Flick – matches, breakfast, season awards</option><option>Straight Drive – match awards, balls, officials</option><option>Poster Boy – auction, contests, telecast</option><option>Annadanam Mithra – food for everyone</option><option value="idea">Something else – my own idea</option></select></label>
+        <label class="f" id="ideaW" style="display:none">Your idea <input name="idea" maxlength="80" placeholder="e.g. ground decoration, first-aid, prizes for kids"></label>` : ""}
       <p class="err" id="dErr"></p></form></section>`;
     const f = $("#fDetails");
+    if (c.open) { const pf = f.elements.pref, iw = $("#ideaW"); if (S.pref) { pf.value = S.pref.head; f.elements.idea.value = S.pref.idea || ""; }
+      const sync = () => { iw.style.display = pf.value === "idea" ? "" : "none"; }; pf.addEventListener("change", sync); sync(); }
     if (S.me.team) f.elements.team.value = S.me.team;
     const lg = f.querySelector("[name=logo]");
     if (lg) lg.addEventListener("change", async () => {
@@ -335,7 +340,9 @@
       E[k].classList.toggle("bad", !ok); if (!ok && !bad) bad = E[k];
     });
     if (bad) { $("#dErr").textContent = "Please check the highlighted box."; bad.focus(); return; }
-    S.me = v; go("pay");
+    S.me = v;
+    if (E.pref) S.pref = { head: E.pref.value, idea: E.idea.value.trim() };
+    go("pay");
   }
   function readFile(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ name: file.name, type: file.type, size: file.size, data: r.result }); r.onerror = rej; r.readAsDataURL(file); }); }
 
@@ -402,6 +409,7 @@
     if (r.amount && due && Math.abs(r.amount - due) >= 1) { warn = true; msg += "\nScreenshot shows " + inr(r.amount) + ", your total is " + inr(due) + ". Please check."; }
     show(warn ? "warn" : "good", msg);
   }
+  const prefText = () => { const p = S.pref; if (!p || !p.head) return ""; return p.head === "idea" ? (p.idea ? "own idea: " + p.idea : "") : p.head.split(" – ")[0]; };
   async function submit() {
     const f = $("#fPay"), ref = f.ref.value.trim();
     if (OCR.state === "reading") { $("#pErr").textContent = "Please wait – your screenshot is still being read."; return; }
@@ -412,7 +420,7 @@
     const payload = { action: "submit", cat: c.cat || undefined,
       data: { sponsorName: S.me.name, displayName: S.me.name, contactPerson: S.me.name, mobile: S.me.mobile, email: S.me.email, city: "", social: "",
         team: S.me.team, paymentMode: f.mode.value, txnRef: cash ? "CASH" + (ref ? " – " + ref : "") + " #" + Date.now().toString(36).toUpperCase() : ref, paymentDate: S.pay.date || today, notes: "Booked on the KNPL-7 sponsorship page" + (S.by && S.me.team === teamOf(S.by).name ? " · Promoted by " + S.by.n + " (" + S.by.id + ", " + teamOf(S.by).name + ")" : ""),
-        items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : catOf(S.cat).open ? { code: l.code, qty: 1, amount: l.amount } : { code: l.code, qty: l.qty }) },
+        items: lines.map(l => l.teams ? { code: l.code, qty: l.qty, teams: l.teams } : catOf(S.cat).open ? { code: l.code, qty: 1, amount: l.amount, pref: prefText() } : { code: l.code, qty: l.qty }) },
       files: { logo: S.files.logo, leaflet: null, proof: S.files.proof } };
     btn.disabled = true; btn.textContent = "Sending your gift…"; $("#pErr").textContent = "";
     try {
