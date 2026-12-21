@@ -82,7 +82,7 @@
     const dep = DEP ? DEP[norm(h.t.name)] : null;
     return { jSp, jDue, tba, net, pay, refund, dep };
   }
-  function draw(D) {
+  function drawFull(D) {
     const rows = D.ranked.map(h => { const g = h.conf + h.wait; return { h, c: split(h), g, a: acct(h, g) }; });
     const cm = D.H.COMMITTEE, cmc = split(cm), cmg = cm.conf + cm.wait;
     const teamsTotal = rows.reduce((s, r) => s + r.g, 0), all = teamsTotal + cmg + D.direct, goal = TARGET * TEAMS.length;
@@ -139,6 +139,30 @@
       ${DEP ? "" : `<p class="note">Caution deposit column: open this page with the Team Desk committee PIN to fill it.</p>`}`;
     fit();
   }
+
+  let MODE = "simple", LAST = null;
+  function draw(D) { LAST = D; document.body.dataset.mode = MODE; (MODE === "simple" ? drawSimple : drawFull)(D); }
+  function drawSimple(D) {
+    const rows = D.ranked.map(h => ({ h, c: split(h), g: h.conf + h.wait }));
+    const cm = D.H.COMMITTEE, cmc = split(cm), cmg = cm.conf + cm.wait;
+    const teamsTotal = rows.reduce((s, r) => s + r.g, 0), all = teamsTotal + cmg + D.direct;
+    const wins = rows.filter(r => r.g >= TARGET).length;
+    const hasMV = rows.some(r => r.c.MV) || cmc.MV;
+    const COLS = [["CD", "Cover Drive", CATS.CD[1]], ["JY", "Jersey", "#ff6b8b"], ["SD", "Straight Drive", CATS.SD[1]], ["FL", "Flick", CATS.FL[1]], ["PB", "Poster Boy", CATS.PB[1]], ["AM", "Annadanam", CATS.AM[1]], ["OT", "Others", CATS.OT[1]]].concat(hasMV ? [["MV", "Moved", "#6aa8ff"]] : []);
+    const v = x => x ? `<td class="n${x < 0 ? " neg" : ""}">${money(x)}</td>` : `<td class="n z">–</td>`;
+    const st = g => g >= TARGET ? `<td class="st win">🏆 Target done</td>` : `<td class="st"><div class="pb"><i style="width:${Math.max(0, Math.min(100, g / TARGET * 100))}%"></i></div><b>${inr(TARGET - Math.max(0, g))}</b> to go</td>`;
+    const at = D.at, when = at.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + ", " + at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    const sum = x => rows.reduce((s, r) => s + r.c[x], 0) + cmc[x];
+    $("#poster").innerHTML = `
+      <div class="s-hd"><img src="../../assets/knpl-logo.png" alt="KNPL"><div><h1>KNPL-7 Sponsorship <span>Summary</span></h1>
+        <p>Target ₹50,000 per team · <b>${inr(all)}</b> raised · <b>${wins} of ${TEAMS.length}</b> teams at target</p></div><div class="s-at">${when}</div></div>
+      <table class="s-tb"><thead><tr><th class="l">Team</th>${COLS.map(c => `<th><span class="dot" style="background:${c[2]}"></span>${c[1]}</th>`).join("")}<th class="tot">Total</th><th class="l">Gap to ₹50,000</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="${r.g >= TARGET ? "win" : ""}"><td class="tm"><div><img src="${r.h.t.logo}" alt=""><b>${esc(r.h.t.name)}</b></div></td>${COLS.map(c => v(r.c[c[0]])).join("")}<td class="n tot">${r.g ? money(r.g) : "–"}</td>${st(r.g)}</tr>`).join("")}
+      ${cmg ? `<tr class="cm"><td class="tm"><div><img src="../../assets/knpl-logo.png" alt=""><b>KNPL Committee</b></div></td>${COLS.map(c => v(cmc[c[0]])).join("")}<td class="n tot">${money(cmg)}</td><td class="st">→ SAHAYOG</td></tr>` : ""}
+      </tbody><tfoot><tr><td>Total</td>${COLS.map(c => v(sum(c[0]))).join("")}<td class="n tot">${inr(teamsTotal + cmg)}</td><td></td></tr></tfoot></table>
+      <div class="s-ft"><div class="qr">${window.KNPLQR ? KNPLQR.svg(LOG, "M") : ""}</div><p><b>Your team’s live position:</b> Sponsorship Log → tap your team → last 4 digits of WhatsApp number<br><span>knplseason7.github.io/knpl7-cover-drive/log</span></p><em>Every rupee brings us closer – together 🙏</em></div>`;
+    fit();
+  }
   const WIDTH = 2400;
   function fit() { const p = $("#poster"), w = document.querySelector(".stage").clientWidth - 40, s = Math.min(1, w / WIDTH); p.style.transform = "scale(" + s + ")"; p.parentElement.style.height = (p.offsetHeight * s + 40) + "px"; }
   window.addEventListener("resize", fit);
@@ -152,6 +176,7 @@
     } catch (e) { $("#st").textContent = "Could not load: " + (e.message || e) + " – tap Refresh."; }
   }
   $("#re").onclick = load;
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { MODE = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x === b)); if (LAST) draw(LAST); });
   $("#pingo").onclick = async () => {
     const v = $("#pin").value.trim(); if (!v) return; $("#pinmsg").textContent = "Checking…";
     try { DEP = await loadDeposits(v); try { sessionStorage.setItem("knpl_sum_pin", v); } catch (e) {} $("#pinmsg").textContent = "Deposits loaded ✓"; if (RAW) draw(build(RAW)); }
@@ -161,7 +186,7 @@
     const b = $("#dl"), p = $("#poster"); b.disabled = true; b.textContent = "Preparing…";
     const t = p.style.transform; p.style.transform = "none";
     try { await document.fonts.ready;
-      const c = await html2canvas(p, { scale: 1.5, backgroundColor: "#071226", useCORS: true, logging: false });
+      const c = await html2canvas(p, { scale: MODE === "simple" ? 2 : 1.5, backgroundColor: "#071226", useCORS: true, logging: false });
       const a = document.createElement("a"), d = new Date();
       a.download = "KNPL-7_Sponsorship_Summary_" + d.getDate() + "-" + (d.getMonth() + 1) + "-" + d.getFullYear() + ".png";
       a.href = c.toDataURL("image/png"); a.click();
