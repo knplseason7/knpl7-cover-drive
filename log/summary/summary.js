@@ -140,8 +140,50 @@
     fit();
   }
 
-  let MODE = "simple", LAST = null;
-  function draw(D) { LAST = D; document.body.dataset.mode = MODE; (MODE === "simple" ? drawSimple : drawFull)(D); }
+
+  const CNAME = { CD: "Cover Drive", JY: "Jersey", SD: "Straight Drive", FL: "Flick", PB: "Poster Boy", AM: "Annadanam", OT: "Others", MV: "Moved" };
+  const CCOL = { CD: CATS.CD[1], JY: "#ff6b8b", SD: CATS.SD[1], FL: CATS.FL[1], PB: CATS.PB[1], AM: CATS.AM[1], OT: CATS.OT[1], MV: "#6aa8ff" };
+  const ring = (p, col, size) => { const r = 44, c = 2 * Math.PI * r, d = c * Math.max(0, Math.min(1, p));
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${d} ${c}"${d < 0.5 ? ' opacity="0"' : ""} transform="rotate(-90 50 50)"/></svg>`; };
+  const chips = c => Object.keys(CNAME).filter(k => c[k]).map(k => `<span class="chip" style="--k:${CCOL[k]}"><i></i>${CNAME[k]} <b>${money(c[k])}</b></span>`).join("") || `<span class="chip none">No sponsorship yet – let’s begin!</span>`;
+  function drawCards(D) {
+    const rows = D.ranked.map(h => ({ h, c: split(h), g: h.conf + h.wait }));
+    const cm = D.H.COMMITTEE, cmg = cm.conf + cm.wait, teamsTotal = rows.reduce((s, r) => s + r.g, 0), all = teamsTotal + cmg + D.direct;
+    const wins = rows.filter(r => r.g >= TARGET).length;
+    const at = D.at, when = at.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + ", " + at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    const card = (r, i) => { const p = r.g / TARGET, win = r.g >= TARGET, col = win ? "#e9b949" : p >= .5 ? "#35c4b5" : "#6aa8ff";
+      return `<div class="tc${win ? " win" : ""}"><div class="tc-top"><span class="rk">${r.g > 0 ? "#" + (i + 1) : ""}</span><img src="${r.h.t.logo}" alt=""><b>${esc(r.h.t.name)}</b></div>
+        <div class="tc-mid"><div class="ring">${ring(p, col, 132)}<span>${win ? "🏆" : Math.max(0, Math.floor(p * 100)) + "%"}</span></div>
+          <div class="nums"><small>Raised <em class="ml">ലഭിച്ചത്</em></small><b>${r.g ? money(r.g) : "₹0"}</b>
+          ${win ? `<p class="done">Target achieved!<em class="ml">ലക്ഷ്യം നേടി!</em></p>` : `<small>Still needed <em class="ml">ഇനി വേണ്ടത്</em></small><b class="gap">${inr(TARGET - Math.max(0, r.g))}</b>`}</div></div>
+        <div class="tc-ch">${chips(r.c)}</div></div>`; };
+    $("#poster").innerHTML = `
+      <div class="s-hd"><img src="../../assets/knpl-logo.png" alt="KNPL"><div><h1>KNPL-7 Sponsorship <span>Team Status</span></h1>
+        <p>Target <b>₹50,000</b> per team <span class="ml">· ഓരോ team-നും ലക്ഷ്യം ₹50,000</span> · <b>${inr(all)}</b> raised · <b>${wins} of ${TEAMS.length}</b> teams at target</p></div><div class="s-at">${when}</div></div>
+      <div class="cards">${rows.map(card).join("")}</div>
+      <div class="s-ft"><div class="qr">${window.KNPLQR ? KNPLQR.svg(LOG, "M") : ""}</div><p><b>See your team & get your team link:</b> Sponsorship Log → tap your team → last 4 digits of WhatsApp number<br><span class="ml">Sponsorship Log തുറന്ന് team-ൽ tap ചെയ്യുക, WhatsApp നമ്പറിന്റെ അവസാന 4 അക്കം നൽകുക.</span><br><span class="lnk">knplseason7.github.io/knpl7-cover-drive/log</span></p><em>Every rupee brings us closer – together 🙏</em></div>`;
+    fit();
+  }
+  function drawOne(D) {
+    const no = Number($("#teamsel").value) || 1, h = D.H[norm(TEAMS[no - 1].name)], c = split(h), g = h.conf + h.wait;
+    const rank = D.ranked.indexOf(h) + 1, p = g / TARGET, win = g >= TARGET, col = win ? "#e9b949" : p >= .5 ? "#35c4b5" : "#6aa8ff";
+    const at = D.at, when = at.toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + ", " + at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    const list = Object.keys(CNAME).filter(k => c[k]);
+    $("#poster").innerHTML = `
+      <div class="one">
+        <div class="o-hd"><img src="../../assets/knpl-logo.png" alt="KNPL"><span>KNPL-7 Sponsorship · ${when}</span></div>
+        <div class="o-team"><img src="${h.t.logo}" alt=""><div><h1>${esc(h.t.name)}</h1><p>Owner: ${esc(h.t.owner)}${g > 0 ? ` · Rank <b>#${rank}</b> of ${TEAMS.length}` : ""}</p></div></div>
+        <div class="o-mid"><div class="ring big">${ring(p, col, 330)}<span>${win ? "🏆" : Math.max(0, Math.floor(p * 100)) + "%"}<small>of ₹50,000</small></span></div>
+          <div class="o-nums"><div><small>Raised so far <em class="ml">ഇതുവരെ ലഭിച്ചത്</em></small><b>${money(g) === "–" ? "₹0" : money(g)}</b></div>
+            ${win ? `<div class="done"><b>Target achieved! 🎉</b><em class="ml">ലക്ഷ്യം നേടി – അഭിനന്ദനങ്ങൾ!</em></div>` : `<div><small>Still needed <em class="ml">ഇനി വേണ്ടത്</em></small><b class="gap">${inr(TARGET - Math.max(0, g))}</b></div>`}</div></div>
+        <div class="o-list"><h3>Sponsorship by category <em class="ml">· category തിരിച്ച്</em></h3>
+          ${list.length ? list.map(k => `<div class="o-row"><span><i style="background:${CCOL[k]}"></i>${CNAME[k]}</span><b class="${c[k] < 0 ? "neg" : ""}">${money(c[k])}</b></div>`).join("") : `<div class="o-row"><span>No sponsorship yet – one sponsor from each player and we are there!</span></div>`}</div>
+        <div class="o-ft"><div class="qr">${window.KNPLQR ? KNPLQR.svg(LOG, "M") : ""}</div><p>${win ? "Thank you, team! Every extra rupee strengthens KNPL-7." : "If each of our 14 players brings just <b>" + inr(Math.ceil((TARGET - Math.max(0, g)) / 14 / 100) * 100) + "</b>, we reach the target! 💪"}<br><span class="ml">${win ? "നന്ദി! ഓരോ രൂപയും KNPL-7-നെ കൂടുതൽ ശക്തമാക്കുന്നു." : "നമ്മുടെ 14 കളിക്കാരും ഓരോരുത്തരും " + inr(Math.ceil((TARGET - Math.max(0, g)) / 14 / 100) * 100) + " കൊണ്ടുവന്നാൽ ലക്ഷ്യം നേടാം!"}</span><br><span class="lnk">Sponsorship Log → tap your team → last 4 digits</span></p></div>
+      </div>`;
+    fit();
+  }
+  let MODE = "cards", LAST = null;
+  function draw(D) { LAST = D; document.body.dataset.mode = MODE; ({ cards: drawCards, one: drawOne, simple: drawSimple, full: drawFull }[MODE])(D); }
   function drawSimple(D) {
     const rows = D.ranked.map(h => ({ h, c: split(h), g: h.conf + h.wait }));
     const cm = D.H.COMMITTEE, cmc = split(cm), cmg = cm.conf + cm.wait;
@@ -176,7 +218,9 @@
     } catch (e) { $("#st").textContent = "Could not load: " + (e.message || e) + " – tap Refresh."; }
   }
   $("#re").onclick = load;
-  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { MODE = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x === b)); if (LAST) draw(LAST); });
+  $("#teamsel").innerHTML = TEAMS.map(t => `<option value="${t.no}">${esc(t.name)}</option>`).join("");
+  $("#teamsel").onchange = () => { if (LAST && MODE === "one") draw(LAST); };
+  document.querySelectorAll(".mode [data-mode]").forEach(b => b.onclick = () => { MODE = b.dataset.mode; document.querySelectorAll(".mode [data-mode]").forEach(x => x.classList.toggle("on", x === b)); if (LAST) draw(LAST); });
   $("#pingo").onclick = async () => {
     const v = $("#pin").value.trim(); if (!v) return; $("#pinmsg").textContent = "Checking…";
     try { DEP = await loadDeposits(v); try { sessionStorage.setItem("knpl_sum_pin", v); } catch (e) {} $("#pinmsg").textContent = "Deposits loaded ✓"; if (RAW) draw(build(RAW)); }
@@ -184,14 +228,14 @@
   };
   $("#dl").onclick = async () => {
     const b = $("#dl"), p = $("#poster"); b.disabled = true; b.textContent = "Preparing…";
-    const t = p.style.transform; p.style.transform = "none";
+    const t = p.style.transform, st = p.parentElement; p.style.transform = "none"; st.style.height = "auto"; st.style.overflow = "visible";
     try { await document.fonts.ready;
-      const c = await html2canvas(p, { scale: MODE === "simple" ? 2 : 1.5, backgroundColor: "#071226", useCORS: true, logging: false });
+      const c = await html2canvas(p, { scale: MODE === "full" ? 1.5 : 2, backgroundColor: "#071226", useCORS: true, logging: false });
       const a = document.createElement("a"), d = new Date();
-      a.download = "KNPL-7_Sponsorship_Summary_" + d.getDate() + "-" + (d.getMonth() + 1) + "-" + d.getFullYear() + ".png";
+      a.download = (MODE === "one" ? "KNPL-7_" + TEAMS[(Number($("#teamsel").value) || 1) - 1].name.replace(/\s+/g, "_") + "_Sponsorship_" : "KNPL-7_Sponsorship_Summary_") + d.getDate() + "-" + (d.getMonth() + 1) + "-" + d.getFullYear() + ".png";
       a.href = c.toDataURL("image/png"); a.click();
     } catch (e) { alert("Could not make the image (" + (e.message || e) + "). Please take a screenshot of the page instead."); }
-    p.style.transform = t; fit(); b.disabled = false; b.textContent = "⬇ Download PNG";
+    p.style.transform = t; st.style.overflow = ""; fit(); b.disabled = false; b.textContent = "⬇ Download PNG";
   };
   load();
 })();
