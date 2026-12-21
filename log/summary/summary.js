@@ -57,68 +57,115 @@
   }
 
   const LOG = "https://knplseason7.github.io/knpl7-cover-drive/log/";
+  const SQUAD = 14, JRATE = 350;                     // jersey manufacturing cost = 14 × ₹350 = ₹4,900 (JERSEY_FEE)
   const ORDER = ["CD", "SD", "FL", "PB", "AM", "OT"];
   const $ = s => document.querySelector(s);
-  const k = n => n >= 100000 ? "₹" + (n / 100000).toFixed(n % 100000 ? 2 : 0) + " L" : inr(n);
+  const money = v => v ? (v < 0 ? "−" : "") + inr(Math.abs(v)) : "–";
+  let DEP = null;                                     // team name (normalised) -> { paid, wait }
+  async function loadDeposits(pin) {
+    const r = await fetch(TDAPI, { method: "POST", body: JSON.stringify({ fn: "teamDeskAdmin", args: [pin] }), redirect: "follow" }).then(x => x.json());
+    const d = r && (r.result || r.data || r); if (!r || r.ok === false || !d || !d.payments) throw new Error((r && (r.error || r.message)) || "Wrong PIN or the Team Desk did not answer.");
+    const out = {}; TEAMS.forEach(t => out[norm(t.name)] = { paid: 0, wait: 0 });
+    d.payments.filter(p => /^CD\d/.test(p.type)).forEach(p => { const o = out[norm(p.team)]; if (!o) return; if (p.status === "APPROVED") o.paid += Number(p.amount) || 0; else if (p.status === "PENDING") o.wait += Number(p.amount) || 0; });
+    return out;
+  }
   function split(h) {
     const c = { JY: 0, MV: 0 }; ORDER.forEach(x => c[x] = 0);
     h.list.forEach(e => { if (/^Team Jersey Sponsor/.test(e.what)) c.JY += e.v; else if (!e.cat) c.MV += e.v; else c[e.cat] = (c[e.cat] || 0) + e.v; });
     return c;
   }
+  function acct(h, S) {                               // owner account for one team
+    const jSp = !!h.jersey, jDue = jSp ? 0 : JERSEY_FEE;
+    const tba = Math.round(Math.max(0, S - DEPOSIT) * RATE);
+    const net = Math.max(0, tba - jDue), pay = Math.max(0, jDue - tba);
+    const refund = Math.min(DEPOSIT, Math.max(0, S));
+    const dep = DEP ? DEP[norm(h.t.name)] : null;
+    return { jSp, jDue, tba, net, pay, refund, dep };
+  }
   function draw(D) {
-    const rows = D.ranked.map(h => ({ h, c: split(h), g: h.conf + h.wait }));
+    const rows = D.ranked.map(h => { const g = h.conf + h.wait; return { h, c: split(h), g, a: acct(h, g) }; });
     const cm = D.H.COMMITTEE, cmc = split(cm), cmg = cm.conf + cm.wait;
     const teamsTotal = rows.reduce((s, r) => s + r.g, 0), all = teamsTotal + cmg + D.direct, goal = TARGET * TEAMS.length;
     const wins = rows.filter(r => r.g >= TARGET).length, gapAll = rows.reduce((s, r) => s + Math.min(TARGET, Math.max(0, TARGET - r.g)), 0);
-    const catTot = {}; ORDER.concat(["JY"]).forEach(x => catTot[x] = rows.reduce((s, r) => s + r.c[x], 0) + cmc[x]);
+    const jOpen = rows.filter(r => !r.a.jSp).length;
     const hasMV = rows.some(r => r.c.MV) || cmc.MV;
-    const COLS = [["CD", "Cover<br>Drive", CATS.CD[1]], ["JY", "Jersey", "#ff6b8b"], ["SD", "Straight<br>Drive", CATS.SD[1]], ["FL", "Flick", CATS.FL[1]], ["PB", "Poster Boy", CATS.PB[1]], ["AM", "Annadanam", CATS.AM[1]], ["OT", "Others", CATS.OT[1]]].concat(hasMV ? [["MV", "Credit<br>moves", "#6aa8ff"]] : []);
-    const money = v => (v < 0 ? "−" : "") + inr(Math.abs(v));
-    const cell = v => v ? `<td${v < 0 ? ' style="color:#ff9b9b"' : ''}>${money(v)}</td>` : `<td class="z">–</td>`;
-    const pg = g => { const p = Math.max(0, Math.min(100, g / TARGET * 100)), win = g >= TARGET, col = win ? "linear-gradient(90deg,#e9b949,#ffd97a)" : p >= 50 ? "linear-gradient(90deg,#35c4b5,#7fe0ae)" : p > 0 ? "linear-gradient(90deg,#6aa8ff,#9cc4ff)" : "transparent";
-      return `<td class="pg"><div class="pb"><i style="width:${p}%;background:${col}"></i></div><span style="color:${win ? "#f6d37a" : "#cdd7ea"}">${win ? "🏆 Target achieved" + (g > TARGET ? " · +" + inr(g - TARGET) : "") : Math.floor(p) + "% · gap " + inr(TARGET - Math.max(0, g))}</span></td>`; };
+    const COLS = [["CD", "Cover Drive", CATS.CD[1]], ["JY", "Jersey<br><i>net of ₹4,900</i>", "#ff6b8b"], ["SD", "Straight Drive", CATS.SD[1]], ["FL", "Flick", CATS.FL[1]], ["PB", "Poster Boy", CATS.PB[1]], ["AM", "Annadanam", CATS.AM[1]], ["OT", "Others", CATS.OT[1]]].concat(hasMV ? [["MV", "Credit moves", "#6aa8ff"]] : []);
+    const sumC = x => rows.reduce((s, r) => s + r.c[x], 0);
+    const sumA = f => rows.reduce((s, r) => s + f(r), 0);
+    const num = (v, cls) => `<td class="n${v ? "" : " z"}${v < 0 ? " neg" : ""}${cls ? " " + cls : ""}">${money(v)}</td>`;
+    const prog = g => { const p = Math.max(0, Math.min(100, g / TARGET * 100)), win = g >= TARGET, col = win ? "#e9b949" : p >= 50 ? "#35c4b5" : "#6aa8ff";
+      return `<td class="pg"><div class="pb"><i style="width:${p}%;background:${col}"></i></div><span class="${win ? "ok" : ""}">${win ? "🏆 Achieved" : Math.floor(p) + "%"}</span></td>`; };
+    const gapTd = g => g >= TARGET ? `<td class="n ok">${g > TARGET ? "+" + inr(g - TARGET) : "Done"}</td>` : `<td class="n gap">${inr(TARGET - Math.max(0, g))}</td>`;
+    const depTd = a => !DEP ? `<td class="n z">–</td>` : `<td class="n${a.dep.paid >= DEPOSIT ? " ok" : ""}">${money(a.dep.paid)}${a.dep.wait ? `<small>+${inr(a.dep.wait)} awaiting</small>` : ""}</td>`;
+    const jTd = a => a.jSp ? `<td class="c ok">✓ Sponsor</td>` : `<td class="n warn">${inr(a.jDue)}</td>`;
     const at = D.at, when = at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) + ", " + at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
     $("#poster").innerHTML = `
       <div class="hd"><img src="../../assets/knpl-logo.png" alt="KNPL"><div class="tt"><small>Kerala Namboodiris Premier League · Season 7</small>
-        <h1>Sponsorship <span>Summary</span></h1><p>Team-wise sponsorship against the ₹50,000 target · category by category</p></div>
+        <h1>Sponsorship <span>Summary</span></h1><p>Every team against the ₹50,000 target · category-wise · caution deposit, jersey cost and Team Building Allowance</p></div>
         <div class="asof">Status as on<b>${when}</b></div></div>
       <div class="kpis">
-        <div class="kpi gold"><small>Raised so far · all teams${cmg ? " + Committee" : ""}</small><b>${inr(all)}</b><div class="kbar"><i style="width:${Math.min(100, teamsTotal / goal * 100)}%"></i></div></div>
-        <div class="kpi"><small>Teams' target</small><b>${k(goal)} <i>· ${Math.floor(teamsTotal / goal * 100)}% done</i></b></div>
-        <div class="kpi"><small>Teams at target</small><b>${wins} <i>of ${TEAMS.length}</i></b></div>
-        <div class="kpi"><small>Gap to close</small><b>${inr(gapAll)}</b></div>
+        <div class="kpi gold"><small>Raised so far</small><b>${inr(all)}</b><em>${Math.floor(teamsTotal / goal * 100)}% of the teams' ₹8 lakh target</em><div class="kbar"><i style="width:${Math.min(100, teamsTotal / goal * 100)}%"></i></div></div>
+        <div class="kpi"><small>Teams at ₹50,000</small><b>${wins} <i>of ${TEAMS.length}</i></b><em>${TEAMS.length - wins} teams still to reach</em></div>
+        <div class="kpi"><small>Gap to close</small><b>${inr(gapAll)}</b><em>across all teams</em></div>
+        <div class="kpi"><small>Jersey sponsors</small><b>${TEAMS.length - jOpen} <i>of ${TEAMS.length}</i></b><em>${jOpen} teams pay ₹4,900 jersey cost</em></div>
+        <div class="kpi"><small>Team Building Allowance</small><b>${inr(sumA(r => r.a.net))}</b><em>due to teams after jersey cost</em></div>
       </div>
-      <div class="cats">${COLS.filter(c => c[0] !== "MV").map(c => `<div class="cat"><i style="background:${c[2]}"></i><span>${c[1].replace("<br>", " ")}</span><b>${catTot[c[0]] ? inr(catTot[c[0]]) : "–"}</b></div>`).join("")}</div>
-      <table><thead><tr><th class="l">#</th><th class="l">Team</th>${COLS.map(c => `<th><span class="dot" style="background:${c[2]}"></span>${c[1]}</th>`).join("")}<th>Total</th><th class="l">Progress · gap<br>to ₹50,000</th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr class="${r.g >= TARGET ? "win" : ""}"><td class="rk">${r.g > 0 ? i + 1 : "–"}</td>
-        <td class="tm"><div><img src="${r.h.t.logo}" alt=""><span><b>${esc(r.h.t.name)}</b><small>${esc(r.h.t.owner)}</small></span></div></td>
-        ${COLS.map(c => cell(r.c[c[0]])).join("")}<td class="tot">${r.g ? money(r.g) : "–"}</td>${pg(r.g)}</tr>`).join("")}
-      ${cmg ? `<tr class="cm"><td class="rk">★</td><td class="tm"><div><img src="../../assets/knpl-logo.png" alt=""><span><b>KNPL Committee</b><small>Allowance above ₹15,000 → SAHAYOG</small></span></div></td>
-        ${COLS.map(c => cell(cmc[c[0]])).join("")}<td class="tot">${inr(cmg)}</td><td class="pg"><span style="color:#9cc4ff">Committee head · no target</span></td></tr>` : ""}
-      </tbody></table>
+      <div class="sheet"><table>
+        <colgroup><col class="c-rk"><col class="c-tm">${COLS.map(() => '<col class="c-n">').join("")}<col class="c-tot"><col class="c-pg"><col class="c-n"><col class="c-n2"><col class="c-n"><col class="c-n"><col class="c-n"><col class="c-n"></colgroup>
+        <thead>
+          <tr class="grp"><th colspan="2"></th><th colspan="${COLS.length}" class="g1">Sponsorship brought · by category</th><th colspan="3" class="g2">Against the ₹50,000 target</th><th colspan="6" class="g3">Team account</th></tr>
+          <tr><th>#</th><th class="l">Team · Owner</th>${COLS.map(c => `<th><span class="dot" style="background:${c[2]}"></span>${c[1]}</th>`).join("")}
+            <th class="tot">Total</th><th class="l">Progress</th><th>Gap to<br>₹50,000</th>
+            <th>Caution deposit<br>paid <i>(of ₹15,000)</i></th><th>Deposit<br>refund earned</th><th>Jersey cost<br><i>14 × ₹350</i></th><th>TBA<br><i>20% above ₹15,000</i></th><th class="net">TBA to team<br><i>after jersey cost</i></th><th>Jersey cost<br>still to pay</th></tr>
+        </thead><tbody>
+        ${rows.map((r, i) => `<tr class="${r.g >= TARGET ? "win" : ""}"><td class="rk">${r.g > 0 ? i + 1 : "–"}</td>
+          <td class="tm"><div><img src="${r.h.t.logo}" alt=""><span><b>${esc(r.h.t.name)}</b><small>${esc(r.h.t.owner)}</small></span></div></td>
+          ${COLS.map(c => num(r.c[c[0]])).join("")}${num(r.g, "tot")}${prog(r.g)}${gapTd(r.g)}
+          ${depTd(r.a)}${num(r.a.refund)}${jTd(r.a)}${num(r.a.tba)}${num(r.a.net, "net")}${r.a.pay ? `<td class="n warn">${inr(r.a.pay)}</td>` : `<td class="n z">–</td>`}</tr>`).join("")}
+        ${cmg ? `<tr class="cm"><td class="rk">★</td><td class="tm"><div><img src="../../assets/knpl-logo.png" alt=""><span><b>KNPL Committee</b><small>Its allowance above ₹15,000 → SAHAYOG</small></span></div></td>
+          ${COLS.map(c => num(cmc[c[0]])).join("")}${num(cmg, "tot")}<td class="pg" colspan="2"><span>Committee head · no target</span></td>
+          <td class="n z">–</td><td class="n z">–</td><td class="n z">–</td>${num(Math.round(Math.max(0, cmg - DEPOSIT) * RATE))}<td class="c" colspan="2">→ SAHAYOG fund</td></tr>` : ""}
+        </tbody><tfoot><tr><td></td><td class="l">All teams${cmg ? " + Committee" : ""}</td>
+          ${COLS.map(c => num(sumC(c[0]) + cmc[c[0]])).join("")}${num(teamsTotal + cmg, "tot")}<td class="pg"><span>${Math.floor(teamsTotal / goal * 100)}% of ₹8 L</span></td><td class="n gap">${inr(gapAll)}</td>
+          <td class="n">${DEP ? money(sumA(r => r.a.dep.paid)) : "–"}</td>${num(sumA(r => r.a.refund))}<td class="n warn">${inr(jOpen * JERSEY_FEE)}</td>${num(sumA(r => r.a.tba))}${num(sumA(r => r.a.net), "net")}${num(sumA(r => r.a.pay))}</tr></tfoot>
+      </table></div>
       <div class="ft"><div class="qr">${window.KNPLQR ? KNPLQR.svg(LOG, "M") : ""}</div>
-        <div class="tx"><h3>See your team’s live position</h3><p>Open the <b>Sponsorship Log</b> → tap your team → enter the <b>last 4 digits</b> of your WhatsApp number. Owners can pay the caution deposit there; every player gets the team link and the open sponsorships to share.</p><span class="ln">knplseason7.github.io/knpl7-cover-drive/log</span></div>
-        <div class="mot">Every rupee brings us closer – together.<small>Dream big, achieve big · Making the Impossible a Reality</small></div></div>
-      <p class="note">Amounts include confirmed and awaiting-confirmation sponsorships. Jersey sponsorship is counted after the ₹4,900 jersey cost.${hasMV ? " Credit moves are sponsorship credit shifted between heads by agreement." : ""}${D.direct ? " Sponsorships not linked to any team (" + inr(D.direct) + ") are included in the total raised." : ""}</p>`;
+        <div class="rules"><h3>How to read this</h3><ul>
+          <li><b>Total</b> = all sponsorship credited to the team (confirmed + awaiting confirmation). Team jersey sponsorship counts after the ₹4,900 jersey cost.</li>
+          <li><b>Caution deposit</b> ₹15,000 is refunded up to the sponsorship the team brings (<b>Deposit refund earned</b>).</li>
+          <li><b>TBA</b> (Team Building Allowance) is 20% of sponsorship above ₹15,000 – zero until a team crosses ₹15,000.</li>
+          <li>A team without a <b>jersey sponsor</b> pays the jersey cost (14 × ₹350 = ₹4,900); it is taken from the TBA first, and any balance is paid by the team.</li></ul></div>
+        <div class="go"><h3>Your team’s live position</h3><p>Scan or open the <b>Sponsorship Log</b> → tap your team → last 4 digits of your WhatsApp number.</p><span class="ln">knplseason7.github.io/knpl7-cover-drive/log</span><p class="mot">Every rupee brings us closer – together 🙏</p></div></div>
+      ${DEP ? "" : `<p class="note">Caution deposit column: open this page with the Team Desk committee PIN to fill it.</p>`}`;
     fit();
   }
-  function fit() { const p = $("#poster"), w = document.querySelector(".stage").clientWidth - 40, s = Math.min(1, w / 1800); p.style.transform = "scale(" + s + ")"; p.parentElement.style.height = (p.offsetHeight * s + 40) + "px"; }
+  const WIDTH = 2400;
+  function fit() { const p = $("#poster"), w = document.querySelector(".stage").clientWidth - 40, s = Math.min(1, w / WIDTH); p.style.transform = "scale(" + s + ")"; p.parentElement.style.height = (p.offsetHeight * s + 40) + "px"; }
   window.addEventListener("resize", fit);
+  let RAW = null;
   async function load() {
     $("#st").textContent = "Loading the latest figures…"; $("#dl").disabled = true;
-    try { draw(build(await fetchRaw())); $("#st").textContent = "Live figures loaded ✓"; $("#dl").disabled = false; }
-    catch (e) { $("#st").textContent = "Could not load: " + (e.message || e) + " – tap Refresh."; }
+    try {
+      const pin = (() => { try { return sessionStorage.getItem("knpl_sum_pin"); } catch (e) { return null; } })();
+      const [raw] = await Promise.all([fetchRaw(), pin ? loadDeposits(pin).then(d => DEP = d).catch(e => { DEP = null; $("#pinmsg").textContent = e.message; }) : null]);
+      RAW = raw; draw(build(raw)); $("#st").textContent = "Live figures loaded ✓" + (DEP ? " · deposits included" : " · add the committee PIN for deposits"); $("#dl").disabled = false;
+    } catch (e) { $("#st").textContent = "Could not load: " + (e.message || e) + " – tap Refresh."; }
   }
   $("#re").onclick = load;
+  $("#pingo").onclick = async () => {
+    const v = $("#pin").value.trim(); if (!v) return; $("#pinmsg").textContent = "Checking…";
+    try { DEP = await loadDeposits(v); try { sessionStorage.setItem("knpl_sum_pin", v); } catch (e) {} $("#pinmsg").textContent = "Deposits loaded ✓"; if (RAW) draw(build(RAW)); }
+    catch (e) { $("#pinmsg").textContent = e.message; }
+  };
   $("#dl").onclick = async () => {
     const b = $("#dl"), p = $("#poster"); b.disabled = true; b.textContent = "Preparing…";
     const t = p.style.transform; p.style.transform = "none";
     try { await document.fonts.ready;
-      const c = await html2canvas(p, { scale: 2, backgroundColor: "#071226", useCORS: true, logging: false });
+      const c = await html2canvas(p, { scale: 1.5, backgroundColor: "#071226", useCORS: true, logging: false });
       const a = document.createElement("a"), d = new Date();
       a.download = "KNPL-7_Sponsorship_Summary_" + d.getDate() + "-" + (d.getMonth() + 1) + "-" + d.getFullYear() + ".png";
       a.href = c.toDataURL("image/png"); a.click();
-    } catch (e) { alert("Could not make the image: " + (e.message || e)); }
+    } catch (e) { alert("Could not make the image (" + (e.message || e) + "). Please take a screenshot of the page instead."); }
     p.style.transform = t; fit(); b.disabled = false; b.textContent = "⬇ Download PNG";
   };
   load();
